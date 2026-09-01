@@ -4,18 +4,35 @@ import { getFirestore } from 'firebase/firestore';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 
-// ✅ Your existing config
+// Firebase web config comes from build-time env vars so the app can point at a
+// different Firebase project without a code change. These values are NOT
+// secrets — they ship in the client bundle by design, and access is controlled
+// by firestore.rules and Firebase Auth, not by hiding them. See .env.example.
+//
+// The previous hard-coded values pointed at project `pill-ai-935d5`.
 const firebaseConfig = {
-  apiKey: "AIzaSyD4IIK7DRJLGE5bKNe5J0W2ufbyUWsA4oc",
-  authDomain: "pill-ai-935d5.firebaseapp.com",
-  projectId: "pill-ai-935d5",
-  storageBucket: "pill-ai-935d5.appspot.com",
-  messagingSenderId: "861184373325",
-  appId: "1:861184373325:web:c0589d6a64e1c1fa046204",
-  measurementId: "G-XPXEY3KPPS"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
-// ✅ Initialize Firebase
+// Fail loudly at startup rather than mysteriously at the first Firestore call.
+const missing = Object.entries(firebaseConfig)
+  .filter(([key, value]) => !value && key !== 'measurementId')
+  .map(([key]) => key);
+
+if (missing.length) {
+  console.error(
+    `[firebase] Missing config: ${missing.join(', ')}. ` +
+    'Set the VITE_FIREBASE_* variables (see .env.example) and rebuild — ' +
+    'reminders, Cheer Squad and sign-in will not work without them.'
+  );
+}
+
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 // 🔔 Messaging
@@ -28,10 +45,9 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 onAuthStateChanged(auth, () => {}); // Prime auth readiness
 
-
 // 🚀 Anonymous sign-in (auto)
 signInAnonymously(auth).catch((error) => {
-  console.error("Anonymous sign-in error:", error);
+  console.error('Anonymous sign-in error:', error);
 });
 
 export {

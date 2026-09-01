@@ -28,3 +28,8 @@ dev-dist
 
 # committed by mistake — 964MB Google Cloud SDK
 gcloud init/
+
+# local env
+.env
+.env.local
+.env.*.local
