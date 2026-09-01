@@ -1,14 +1,15 @@
 // src/LearnCard.jsx
 import React, { useEffect, useMemo, useState } from "react";
 
-/* ---------- XP helpers ---------- */
-function getXP() {
-  return Number(localStorage.getItem("xp") || 0);
-}
+/* ---------- XP ----------
+   Use the shared gamification engine. This module previously wrote to the bare
+   localStorage key "xp" while the Earn tab read "pillai:xp" via lib/storage,
+   so every point earned in the quiz was invisible. */
+import { addXP as addXPEngine } from "./gamification/xp.js";
+
 function addXP(n = 1) {
-  const next = getXP() + n;
-  localStorage.setItem("xp", String(next));
-  // Let EarnCard (or others) live-update if they listen
+  const next = addXPEngine(n, "quiz");
+  // Kept for any listener that still expects the old event.
   window.dispatchEvent(new CustomEvent("xp:updated", { detail: next }));
   return next;
 }

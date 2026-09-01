@@ -1052,21 +1052,16 @@ useEffect(() => {
 }, []);
 
 
-    // ⬇️ ADD THIS BELOW your first useEffect block
-useEffect(() => {
-  if (!loading && answer) {
-    const name = extractMedicineName(answer);
-    const { isLongTerm: LT, days } = extractDuration(answer);
-
-    if (name) setReminderDrug(name);
-    if (LT) {
-      setIsLongTerm(true);
-    } else if (Number.isFinite(days) && days > 0) {
-      setIsLongTerm(false);
-      setDurationDays(days);
-    }
-  }
-}, [answer, loading]);
+// REMOVED — patient safety.
+// This effect used extractMedicineName(answer), which is a regex for the first
+// capitalised word in the answer text. For "Please check with your pharmacist…"
+// it returns "Please", and that value became the user's medication reminder
+// title, the overdue push notification, and the quiz subject. extractDuration()
+// likewise rewrote the course length from any "for 3 days" phrase in the answer,
+// changing the progress denominator.
+//
+// The reminder must only ever be set from an explicit user action, using the
+// resolved medicine from med-intent.js — never inferred from answer prose.
 
     // ✅ Automatically request permission + save push token on app load
     useEffect(() => {
@@ -1141,6 +1136,21 @@ useEffect(() => {
   };
 }, []);
 
+    // Live mirror of the values the recognition callbacks need.
+    // The effect below runs once with [] deps, so its handlers close over
+    // render-0 state. Previously that meant every voice question was sent with
+    // language: 'English' regardless of the picker, and the `activeTab` check
+    // never fired. Reading through refs keeps the handlers current without
+    // re-creating the SpeechRecognition instance.
+    // No dependency array: this re-points the ref after every render, so the
+    // handlers below always see the current language, tab, and the current
+    // handleVoiceQuery (which is what actually closes over `language` when it
+    // builds the request).
+    const voiceStateRef = useRef({ language: 'English', activeTab: 'ask', run: null });
+    useEffect(() => {
+        voiceStateRef.current = { language, activeTab, run: handleVoiceQuery };
+    });
+
     useEffect(() => {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -1149,41 +1159,78 @@ useEffect(() => {
             return;
         }
 
-const recognition = new SpeechRecognition();
-recognition.lang = BCP47[language] || 'en-US';
-recognition.interimResults = false;
-recognition.maxAlternatives = 1;
+        const recognition = new SpeechRecognition();
+        recognition.lang = BCP47[voiceStateRef.current.language] || 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
 
         recognition.onstart = () => {
             setIsListening(true);
-             stopThinkingBeep();     // ⬅️ add this line
-            console.log("🎙️ Listening...");
+            stopThinkingBeep();
         };
 
         recognition.onend = () => {
             setIsListening(false);
-            console.log("🛑 Stopped listening");
         };
 
-recognition.onresult = (event) => {
-  const transcript = event.results[0][0].transcript;
-  console.log("🗣️ You said:", transcript);
+        // Previously absent entirely: a denied microphone silently returned the
+        // button to "Tap to Ask" with no explanation.
+        // TODO(i18n): these strings are English-only, like most of the app
+        // outside the 22 translated chrome keys.
+        recognition.onerror = (event) => {
+            const code = event?.error || 'unknown';
+            console.warn('🎙️ Speech recognition error:', code);
+            setIsListening(false);
+            stopThinkingBeep();
 
-  // start the gentle “thinking” beep immediately
-  try { if (activeTab === 'voice') startThinkingBeep(); } catch {}
+            let message;
+            switch (code) {
+                case 'not-allowed':
+                case 'service-not-allowed':
+                    message = 'Pill-AI needs microphone access to hear your question. Allow the microphone for this site in your browser settings, then tap and try again.';
+                    break;
+                case 'no-speech':
+                    message = "I didn't hear anything. Tap the button and speak clearly.";
+                    break;
+                case 'audio-capture':
+                    message = 'No microphone was found. Check that one is connected, or type your question instead.';
+                    break;
+                case 'network':
+                    message = 'Speech recognition needs an internet connection. Check your connection and try again.';
+                    break;
+                case 'aborted':
+                    return; // user cancelled — say nothing
+                default:
+                    message = 'Sorry, I could not hear that. Please try again, or type your question.';
+            }
+            setAnswer(message);
+        };
 
-  handleVoiceQuery(transcript);
-};
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            const { activeTab: tabNow, run } = voiceStateRef.current;
+
+            // start the gentle "thinking" beep immediately
+            try { if (tabNow === 'voice') startThinkingBeep(); } catch {}
+
+            // Call through the ref, not the captured render-0 closure.
+            (run || handleVoiceQuery)(transcript);
+        };
 
         // Store in window for global access
         window.recognition = recognition;
+
+        return () => {
+            try { recognition.abort(); } catch {}
+            if (window.recognition === recognition) delete window.recognition;
+        };
     }, []);
 
     useEffect(() => {
-  if (window.recognition) {
-    try { window.recognition.lang = BCP47[language] || 'en-US'; } catch {}
-  }
-}, [language]);
+        if (window.recognition) {
+            try { window.recognition.lang = BCP47[language] || 'en-US'; } catch {}
+        }
+    }, [language]);
 
     // ▶️ Run overdue catch-up on load
 useEffect(() => {

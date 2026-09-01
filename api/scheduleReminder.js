@@ -81,12 +81,11 @@ return res.status(200).json({ success: true, id: tag });
 
     } catch (error) {
       console.error('🔥 Reminder save error:', error);
+      // Never return error.message/stack/code to the client — they leak
+      // internal paths and Firestore structure. Full error stays in the logs.
       return res.status(500).json({
         success: false,
         message: 'Error saving reminder',
-        error: error.message,
-        stack: error.stack,
-        code: error.code,
       });
     }
   } else {

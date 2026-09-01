@@ -1,5 +1,26 @@
 // /api/chat.js
-// Vercel Node serverless function (Assistants v2 + project-aware headers)
+// Vercel Node serverless function — OpenAI Responses API + File Search.
+//
+// MIGRATION NOTE (Aug 2026): the Assistants API (/v1/assistants, /v1/threads,
+// /v1/runs) was sunset on 26 Aug 2026. This file replaces that flow with a
+// single /v1/responses call. The vector store is unaffected and is reused.
+//
+// Required env:
+//   OPENAI_API_KEY
+//   OPENAI_VECTOR_STORE_ID   (vs_...)  — falls back to the known Pill-AI store
+// Optional env:
+//   OPENAI_MODEL             (default gpt-4o-mini — review this, it is old)
+//   OPENAI_PROJECT_ID
+//
+// ASSISTANT_ID is no longer used and can be deleted from Vercel.
+
+const DEFAULT_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+const VECTOR_STORE_ID =
+  process.env.OPENAI_VECTOR_STORE_ID || 'vs_681bf61f65d88191a1f9e1c57e68593a';
+
+// How many CMI chunks to retrieve. Fewer = faster + cheaper. 3-5 is plenty
+// for a single-medicine question.
+const MAX_RESULTS = 5;
 
 /* 🔒 Domain guard: allow only medicine-related questions */
 const MED_KEYWORDS = [
@@ -69,16 +90,13 @@ function tidyStyle(s = '') {
 // --- Language canonicalization (no i18n lib needed) ---
 function canonicalLanguage(uiLang = 'English') {
   const map = {
-    // Canonical names we want to send to the model
     'English': 'English',
     'Te Reo Māori': 'Te Reo Māori',
     'Samoan': 'Samoan',
     'Mandarin': 'Mandarin',
-
-    // Common variants we accept → normalize to the above
-    'Te Reo Maori': 'Te Reo Māori',   // no-macron
-    'Maori': 'Te Reo Māori',          // ascii
-    'Māori': 'Te Reo Māori',          // short form
+    'Te Reo Maori': 'Te Reo Māori',
+    'Maori': 'Te Reo Māori',
+    'Māori': 'Te Reo Māori',
     'Chinese (Simplified)': 'Mandarin',
     'Chinese': 'Mandarin',
     'Zh-CN': 'Mandarin',
@@ -86,22 +104,19 @@ function canonicalLanguage(uiLang = 'English') {
   return map[uiLang] || 'English';
 }
 
-// Build headers for all OpenAI calls (Assistants v2 + optional project)
+// Headers. NOTE: the assistants=v2 beta header is gone — Responses is GA.
 function buildHeaders(apiKey, projectId, includeJson = true) {
   return {
     ...(includeJson ? { 'Content-Type': 'application/json' } : {}),
     'Authorization': `Bearer ${apiKey}`,
-    'OpenAI-Beta': 'assistants=v2',
     ...(projectId ? { 'OpenAI-Project': projectId } : {})
   };
 }
 
-// helper: always return something displayable (JSON path)
 function sendAnswer(res, text) {
   return res.status(200).json({ answer: text });
 }
 
-// helper: early-exit for the streaming path
 function endStream(res, text) {
   if (!res.headersSent) {
     res.writeHead(200, {
@@ -115,111 +130,116 @@ function endStream(res, text) {
   try { res.end(); } catch {}
 }
 
+const NOT_IN_CMI =
+  "Sorry, I don't have information on that in the Medsafe Consumer Medicine Information. " +
+  "Please check with a pharmacist or your GP to be sure.";
+
+function buildInstructions(targetLanguage) {
+  return `
+You are Pill-AI, a New Zealand medicine information assistant.
+
+GROUNDING:
+- Answer ONLY from the Medsafe Consumer Medicine Information retrieved by file search.
+- If the retrieved text does not support an answer, reply exactly: "${NOT_IN_CMI}"
+- Never use general knowledge or the open web. Never name a medicine that does not
+  appear in the retrieved text (for example, do not mention overseas brands).
+
+LANGUAGE:
+- You MUST answer exclusively in ${targetLanguage}. If the user asks in another
+  language, translate internally but output strictly in ${targetLanguage}.
+
+STYLE:
+- Plain text only. No emojis, no headings.
+- 1-2 sentence summary first.
+- If you need a list, use one-line "- " bullets (max 6).
+- Optionally end with: "Source: Medsafe Consumer Medicine Information."
+- Do NOT include inline citation markers such as [4:10] or [1].
+
+SAFETY:
+- Do not diagnose, and do not recommend a medicine the user has not named.
+- For missed doses, overdose, pregnancy/breastfeeding or serious side effects,
+  lead with the safety point and refer to a pharmacist or doctor.
+`.trim();
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const apiKey = process.env.OPENAI_API_KEY;
-  const assistantId = process.env.ASSISTANT_ID;   // asst_...
   const projectId = process.env.OPENAI_PROJECT_ID || '';
 
-  // detect stream=1 in the query or URL
   const wantStream =
     (req.query && String(req.query.stream).toLowerCase() === '1') ||
     (req.url && /\bstream=1\b/.test(req.url));
 
-  if (!apiKey || !assistantId) {
-    const msg = '⚠️ Pill-AI server is not configured (missing API key or Assistant ID).';
+  if (!apiKey || !VECTOR_STORE_ID) {
+    const msg = '⚠️ Pill-AI server is not configured (missing API key or vector store ID).';
     return wantStream ? endStream(res, msg) : sendAnswer(res, msg);
   }
 
   const body = req.body || {};
   const question = typeof body.question === 'string' ? body.question.trim() : '';
-const language = canonicalLanguage(
-  typeof body.language === 'string' ? body.language : 'English'
-);  
+  const language = canonicalLanguage(
+    typeof body.language === 'string' ? body.language : 'English'
+  );
+  const targetLanguage = (language === 'Mandarin') ? 'Chinese (Simplified)' : language;
 
-// Use wording the model obeys more reliably
-const targetLanguage = (language === 'Mandarin') ? 'Chinese (Simplified)' : language;
-
-if (question.length < 3) {
-    return wantStream ? endStream(res, 'Please send a valid question') : res.status(400).json({ error: 'Please send a valid question' });
+  if (question.length < 3) {
+    return wantStream
+      ? endStream(res, 'Please send a valid question')
+      : res.status(400).json({ error: 'Please send a valid question' });
   }
 
-// Enforce the English keyword guard ONLY when the UI language is English
-if (targetLanguage === 'English' && !isMedicineQuestion(question)) {
-  const refusal =
-    "Pill-AI only answers medicine questions using NZ Medsafe Consumer Medicine Information.\n" +
-    "Try asking things like:\n" +
-    "• “What’s the usual adult dose of amoxicillin?”\n" +
-    "• “Can ibuprofen be taken with paracetamol?”\n" +
-    "• “Common side effects of sertraline?”\n" +
-    "• “What should I do if I miss a dose of metformin?”";
-  return wantStream ? endStream(res, refusal) : sendAnswer(res, refusal);
-}
+  // Cheap front gate — only meaningful for English input.
+  if (targetLanguage === 'English' && !isMedicineQuestion(question)) {
+    const refusal =
+      "Pill-AI only answers medicine questions using NZ Medsafe Consumer Medicine Information.\n" +
+      "Try asking things like:\n" +
+      "• “What’s the usual adult dose of amoxicillin?”\n" +
+      "• “Can ibuprofen be taken with paracetamol?”\n" +
+      "• “Common side effects of sertraline?”\n" +
+      "• “What should I do if I miss a dose of metformin?”";
+    return wantStream ? endStream(res, refusal) : sendAnswer(res, refusal);
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60_000);
 
+  const payload = {
+    model: DEFAULT_MODEL,
+    instructions: buildInstructions(targetLanguage),
+    input: `Please answer ONLY in ${targetLanguage}. ${question}`,
+    tools: [{
+      type: 'file_search',
+      vector_store_ids: [VECTOR_STORE_ID],
+      max_num_results: MAX_RESULTS,
+    }],
+    include: ['file_search_call.results'],
+    ...(wantStream ? { stream: true } : {}),
+  };
+
   try {
-    // 0) check assistant exists
-    const asstRes = await fetch(`https://api.openai.com/v1/assistants/${assistantId}`, {
-      headers: buildHeaders(apiKey, projectId, false)
-    });
-    if (!asstRes.ok) {
-      const msg = '⚠️ Pill-AI setup issue: Assistant not found for this API key/project.';
-      return wantStream ? endStream(res, msg) : sendAnswer(res, msg);
-    }
-
-    // a) create thread
-    const threadRes = await fetch('https://api.openai.com/v1/threads', {
+    const apiRes = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
-      headers: buildHeaders(apiKey, projectId, true),
-
-body: JSON.stringify({
-  messages: [{
-    role: 'user',
-    content: `Please answer ONLY in ${targetLanguage}. ${question}`
-  }]
-}),
-
+      headers: {
+        ...buildHeaders(apiKey, projectId, true),
+        ...(wantStream ? { Accept: 'text/event-stream' } : {}),
+      },
+      body: JSON.stringify(payload),
       signal: controller.signal,
     });
-    if (!threadRes.ok) {
-      const msg = '⚠️ Pill-AI error creating conversation (threads.create).';
-      return wantStream ? endStream(res, msg) : sendAnswer(res, msg);
-    }
-    const thread = await threadRes.json();
 
-    // b) start run (SSE if streaming)
-    const runCreateBody = {
-      assistant_id: assistantId,
-      additional_instructions: `
-You MUST answer exclusively in ${targetLanguage}. If the user asks in another language, translate internally but output strictly in ${targetLanguage}.
-Use plain text only (no emojis, no headings).
-Structure:
-1) Brief 1–2 sentence summary.
-2) If you need a list, use one-line "- " bullets (max 6).
-3) Optionally end with: "Source: Medsafe Consumer Medicine Information."
-Do NOT include inline citation markers such as [4:10], [1], etc.
-`,
-      ...(wantStream ? { stream: true } : {})
-    };
-
-const runRes = await fetch(`https://api.openai.com/v1/threads/${thread.id}/runs`, {
-  method: 'POST',
-  headers: {
-    ...buildHeaders(apiKey, projectId, true),
-    Accept: 'text/event-stream', // 👈 explicitly request SSE
-  },
-  body: JSON.stringify(runCreateBody),
-  signal: controller.signal,
-});
-
-    if (!runRes.ok) {
-      const msg = '⚠️ Pill-AI error starting the run (runs.create).';
+    if (!apiRes.ok) {
+      const detail = await apiRes.text().catch(() => '');
+      console.error('[chat] OpenAI HTTP', apiRes.status, detail.slice(0, 500));
+      const msg = apiRes.status === 401 ? '⚠️ Pill-AI setup issue: invalid API key.'
+                : apiRes.status === 429 ? '⚠️ Pill-AI is busy right now. Please try again shortly.'
+                : '⚠️ Pill-AI could not reach the medicine information service.';
+      clearTimeout(timeout);
       return wantStream ? endStream(res, msg) : sendAnswer(res, msg);
     }
 
-    // === STREAMING BRANCH (true streaming via SSE) ===
+    // === STREAMING BRANCH ===
     if (wantStream) {
       res.writeHead(200, {
         'Content-Type': 'text/plain; charset=utf-8',
@@ -228,144 +248,175 @@ const runRes = await fetch(`https://api.openai.com/v1/threads/${thread.id}/runs`
         'X-Accel-Buffering': 'no',
       });
 
-      if (!runRes.body) {
+      if (!apiRes.body) {
+        clearTimeout(timeout);
         res.write('⚠️ No stream body from OpenAI.');
         return res.end();
       }
 
-      const reader = runRes.body.getReader();
+      const reader = apiRes.body.getReader();
       const decoder = new TextDecoder('utf-8');
       let buffer = '';
 
-// Do NOT clean/trim per-chunk; that deletes spaces at chunk boundaries.
-// The client cleans the accumulated text.
-const flushText = (raw = '') => {
-  res.write(raw.replace(/\s*[【\[][^】\]\n]{1,120}[】\]]/g, ''));
-};
+      // GROUNDING GATE.
+      // File search runs before text generation, so we hold the first tokens
+      // until we have seen evidence that retrieval actually happened. If the
+      // response completes with no retrieval, we discard the buffered text and
+      // send the refusal instead — the model never gets to answer from its own
+      // knowledge. (This is what would have caught the "Tylenol for a 12 year
+      // old" answer.)
+      let sawRetrieval = false;
+      let pending = '';
+      let wroteAnything = false;
+
+      // Do NOT clean/trim per-chunk; that deletes spaces at chunk boundaries.
+      // The client cleans the accumulated text.
+      const clean = (raw = '') => raw.replace(/\s*[【\[][^】\]\n]{1,120}[】\]]/g, '');
+
+      const emit = (raw = '') => {
+        const text = clean(raw);
+        if (!text) return;
+        if (sawRetrieval) {
+          if (pending) { res.write(pending); pending = ''; }
+          res.write(text);
+          wroteAnything = true;
+        } else {
+          pending += text;
+        }
+      };
+
+      const flushPending = () => {
+        if (pending && sawRetrieval) {
+          res.write(pending);
+          pending = '';
+          wroteAnything = true;
+        }
+      };
 
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
 
-        // SSE frames are separated by blank lines
         const frames = buffer.split('\n\n');
         buffer = frames.pop() || '';
 
-for (const frame of frames) {
-  const lines = frame.split('\n').filter(Boolean);
+        for (const frame of frames) {
+          const lines = frame.split('\n').filter(Boolean);
+          const eventLine = lines.find(l => l.startsWith('event:'));
+          const dataLine  = lines.find(l => l.startsWith('data:'));
+          if (!dataLine) continue;
 
-  // Read both the event name and the data payload
-  const eventLine = lines.find(l => l.startsWith('event:'));
-  const dataLine  = lines.find(l => l.startsWith('data:'));
-  if (!dataLine) continue;
+          const eventName = eventLine ? eventLine.replace(/^event:\s*/, '').trim() : '';
+          const jsonStr   = dataLine.replace(/^data:\s*/, '').trim();
+          if (!jsonStr || jsonStr === '[DONE]') continue;
 
-  const eventName = eventLine ? eventLine.replace(/^event:\s*/, '').trim() : '';
-  const jsonStr   = dataLine.replace(/^data:\s*/, '').trim();
-  if (!jsonStr || jsonStr === '[DONE]') continue;
+          let payloadObj;
+          try { payloadObj = JSON.parse(jsonStr); } catch { continue; }
 
-  let payload;
-  try { payload = JSON.parse(jsonStr); } catch { continue; }
+          // Any file_search activity counts as retrieval having run.
+          if (eventName.includes('file_search')) {
+            sawRetrieval = true;
+            flushPending();
+            continue;
+          }
+          // A citation annotation is the strongest possible signal.
+          if (eventName.includes('annotation')) {
+            sawRetrieval = true;
+            flushPending();
+            continue;
+          }
 
-  switch (eventName) {
-    // New Responses API event
-    case 'response.output_text.delta': {
-      const t = payload?.delta?.text;
-      if (t) flushText(t);
-      break;
-    }
-
-    // Assistants v2 event (most common)
-    case 'thread.message.delta': {
-      const t =
-        payload?.delta?.content?.[0]?.text?.value ||   // older shape
-        payload?.delta?.content?.[0]?.text_delta ||    // newer shape
-        '';
-      if (t) flushText(t);
-      break;
-    }
-
-    // Terminal events – nothing to write
-    case 'response.completed':
-    case 'response.completed.success':
-    case 'thread.run.completed':
-    case 'thread.message.completed':
-      break;
-
-    // Defensive fallback (write any text-like delta we recognize)
-    default: {
-      const t =
-        payload?.delta?.text ||
-        payload?.delta?.content?.[0]?.text?.value ||
-        payload?.delta?.content?.[0]?.text_delta ||
-        payload?.content?.[0]?.text?.value ||
-        '';
-      if (t) flushText(t);
-    }
-  }
-}
-
+          switch (eventName) {
+            case 'response.output_text.delta': {
+              const t = payloadObj?.delta?.text ?? payloadObj?.delta;
+              if (typeof t === 'string') emit(t);
+              break;
+            }
+            case 'response.completed':
+            case 'response.output_text.done':
+            case 'response.done':
+              break;
+            case 'response.failed':
+            case 'response.incomplete':
+              console.error('[chat] stream terminal', eventName);
+              break;
+            default: {
+              const t =
+                (typeof payloadObj?.delta === 'string' ? payloadObj.delta : null) ||
+                payloadObj?.delta?.text ||
+                payloadObj?.delta?.content?.[0]?.text?.value ||
+                '';
+              if (t) emit(t);
+            }
+          }
+        }
       }
 
       clearTimeout(timeout);
+
+      // Nothing retrieved → refuse rather than shipping ungrounded text.
+      if (!sawRetrieval && !wroteAnything) {
+        console.warn('[chat] no retrieval evidence — refusing');
+        res.write(NOT_IN_CMI);
+      } else if (pending) {
+        // Retrieval never confirmed but we have buffered text: still refuse.
+        console.warn('[chat] buffered text with no retrieval evidence — refusing');
+        res.write(NOT_IN_CMI);
+      }
       try { res.end(); } catch {}
       return;
     }
 
-    // === NON-STREAMING BRANCH (original JSON response) ===
-    const run = await runRes.json(); // <- needed for non-stream path
-
-    // poll until complete
-    let status = run.status;
-    let attempts = 0;
-    while (status === 'queued' || status === 'in_progress' || status === 'requires_action') {
-      await new Promise(r => setTimeout(r, 800));
-      attempts++;
-      if (attempts > 120) return sendAnswer(res, '⚠️ Pill-AI run timed out. Please try again.');
-      const check = await fetch(
-        `https://api.openai.com/v1/threads/${thread.id}/runs/${run.id}`,
-        { headers: buildHeaders(apiKey, projectId, false), signal: controller.signal }
-      );
-      const runState = await check.json();
-      status = runState.status;
-      if (status === 'failed' || status === 'cancelled' || status === 'expired') {
-        return sendAnswer(res, `⚠️ Pill-AI run ${status}.`);
-      }
-    }
+    // === NON-STREAMING BRANCH ===
+    const data = await apiRes.json();
     clearTimeout(timeout);
 
-    // read final messages
-    const msgRes = await fetch(
-      `https://api.openai.com/v1/threads/${thread.id}/messages?limit=50&order=asc`,
-      { headers: buildHeaders(apiKey, projectId, false) }
-    );
-    if (!msgRes.ok) return sendAnswer(res, '⚠️ Pill-AI error reading messages.');
+    // Extract assistant text.
+    let answer = (typeof data.output_text === 'string' ? data.output_text : '').trim();
+    if (!answer) {
+      const parts = Array.isArray(data.output) ? data.output : [];
+      answer = parts
+        .flatMap(p => Array.isArray(p?.content) ? p.content : [])
+        .map(c => (typeof c?.text === 'string' ? c.text : c?.text?.value) || '')
+        .join('')
+        .trim();
+    }
 
-    const list = await msgRes.json();
-    const assistantTexts = (list.data || [])
-      .filter(m => m.role === 'assistant')
-      .flatMap(m => (m.content || [])
-        .filter(c => c.type === 'text')
-        .map(c => c.text?.value || '')
-        .filter(Boolean)
-      );
+    // GROUNDING GATE: require at least one file citation.
+    let sawCitation = false;
+    try {
+      for (const item of (data.output || [])) {
+        if (item?.type === 'file_search_call') { sawCitation = true; break; }
+        for (const c of (item?.content || [])) {
+          if ((c?.annotations || []).some(a => a?.type === 'file_citation')) {
+            sawCitation = true; break;
+          }
+        }
+        if (sawCitation) break;
+      }
+    } catch { /* fall through to refusal */ }
 
-    const answer = assistantTexts.length ? assistantTexts[assistantTexts.length - 1].trim() : '';
+    if (!sawCitation) {
+      console.warn('[chat] no file citations in response — refusing');
+      return sendAnswer(res, NOT_IN_CMI);
+    }
+
     const REFUSAL = 'Sorry — Pill-AI only answers questions about medicines using Medsafe Consumer Medicine Information.';
-
-if (answer) {
-  // Only validate content with English keywords when answering in English
-  if (targetLanguage === 'English' && !looksMedicineAnswer(answer)) {
-    return sendAnswer(res, REFUSAL);
-  }
-  const cleaned = tidyStyle(stripInlineCitations(answer));
-  return sendAnswer(res, cleaned);
-}
+    if (answer) {
+      if (targetLanguage === 'English' && !looksMedicineAnswer(answer)) {
+        return sendAnswer(res, REFUSAL);
+      }
+      return sendAnswer(res, tidyStyle(stripInlineCitations(answer)));
+    }
 
     return sendAnswer(res, '⚠️ No response received.');
   } catch (err) {
     clearTimeout(timeout);
-    if (err?.name === 'AbortError') return wantStream ? endStream(res, '⚠️ Request timed out.') : sendAnswer(res, '⚠️ Pill-AI server request timed out.');
+    if (err?.name === 'AbortError') {
+      return wantStream ? endStream(res, '⚠️ Request timed out.') : sendAnswer(res, '⚠️ Pill-AI server request timed out.');
+    }
+    console.error('[chat] unexpected', err);
     return wantStream ? endStream(res, '⚠️ Unexpected server error.') : sendAnswer(res, '⚠️ Unexpected server error.');
   }
 }

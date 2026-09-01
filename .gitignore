@@ -23,3 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 .env
+# build artefacts
+dev-dist
+
+# committed by mistake — 964MB Google Cloud SDK
+gcloud init/

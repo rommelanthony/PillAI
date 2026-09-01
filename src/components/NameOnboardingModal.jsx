@@ -36,7 +36,7 @@ export default function NameOnboardingModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={() => onClose(false)}>
+    <Modal open={isOpen} onClose={() => onClose(false)}>
       <h3 style={{ marginTop: 0 }}>Pick a nickname</h3>
       <p style={{ marginTop: 6 }}>
         Friends in your Cheer Squad will see this name.
