@@ -285,7 +285,7 @@ def safety_check(log, cur, label):
 def patient_layer(log, run, R, today):
     """Plain-language rewrite of the core answers this run regenerated, then
     stale_derived.py for the 7 patient-question answers built from several
-    sections. A failure is recorded in the report; the core run stands."""
+    sections, and gen_quiz.py stale for Learn quiz questions. A failure is recorded in the report; the core run stands."""
     P = R['patient']
     ids = R['regen'].get('rewritten_ids', []) if R['regen'] else []
     if not ids:
@@ -310,6 +310,12 @@ def patient_layer(log, run, R, today):
         P['stale_derived'] = m.group(1).strip() if m else 'ran (no summary line)'
     except Exception as e:
         P['stale_derived'] = f'FAILED - {mask(str(e))}'
+    try:
+        _, out = run_child(log, run / 'stale-quiz.txt', 'quiz/gen_quiz.py', 'stale', '--commit')
+        m = re.search(r'(quiz: .*)', out)
+        P['stale_quiz'] = m.group(1).strip() if m else 'ran (no summary line)'
+    except Exception as e:
+        P['stale_quiz'] = f'FAILED - {mask(str(e))}'
     for k, v in P.items():
         log(f'  {k}: {v}')
 

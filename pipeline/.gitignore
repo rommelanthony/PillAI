@@ -1,0 +1,26 @@
+# Code and hand-kept config live in git. Data, Medsafe copies, run logs and
+# backups stay out: the refresh keeps its state in the database
+# (see state_sync.py), and the rest can be rebuilt.
+__pycache__/
+*.pyc
+*.xlsx
+*.docx
+*.htm
+*.html
+*_files/
+*.jsonl
+*.txt
+!requirements.txt
+*.log
+*.backup*
+cmi_*/
+CMI/
+refresh-runs/
+refresh-reports/
+patient_layer/runs/
+runs/
+medsafe_index.json
+raw_text_full.json
+refresh-state.json
+pdf_meta.json
+medlist_enriched.json

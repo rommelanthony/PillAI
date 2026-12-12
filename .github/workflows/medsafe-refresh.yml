@@ -1,0 +1,84 @@
+# Weekly Medsafe leaflet refresh (replaces the Windows Task Scheduler job).
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   PILLAI_DB_PASSWORD  Supabase database password for project tmwdtttwzwjeogtwaiht
+#   OPENAI_API_KEY      used only to regenerate answers whose leaflet changed
+#
+# The run's working files come from and go back to public.pipeline_state in the
+# database (pipeline/state_sync.py). The detailed report is stored there too, not
+# printed here, because Actions logs on a public repository are public. Answers
+# the run changes are flagged stale and stop serving until a pharmacist
+# re-reviews them.
+name: Medsafe refresh
+
+on:
+  schedule:
+    - cron: '0 14 * * 6'   # Saturday 14:00 UTC = Sunday 3 am NZDT (2 am NZST)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Fetch and check only, write nothing'
+        type: boolean
+        default: true
+
+concurrency:
+  group: medsafe-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: pipeline
+    env:
+      PILLAI_DB_PASSWORD: ${{ secrets.PILLAI_DB_PASSWORD }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      PYTHONIOENCODING: utf-8
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Check secrets are set
+        run: |
+          test -n "$PILLAI_DB_PASSWORD" || { echo "::error::PILLAI_DB_PASSWORD secret is missing"; exit 1; }
+          test -n "$OPENAI_API_KEY" || { echo "::error::OPENAI_API_KEY secret is missing"; exit 1; }
+      - name: Unit tests
+        run: for t in test_*.py; do python "$t" > /dev/null || { echo "::error::$t failed"; exit 1; }; done
+      - name: Pull state from the database
+        run: python state_sync.py pull
+      - name: Refresh
+        id: refresh
+        run: |
+          set +e
+          ARGS=""
+          if [ "$DRY_RUN" = "true" ]; then ARGS="--dry-run"; fi
+          python -u refresh_scheduled.py $ARGS > refresh-console.txt 2>&1
+          code=$?
+          # Exit 3 = network, database or crash: retry once after 30 minutes.
+          if [ $code -eq 3 ]; then sleep 1800; python -u refresh_scheduled.py $ARGS > refresh-console.txt 2>&1; code=$?; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          mkdir -p refresh-reports
+          latest=$(ls -t refresh-reports/refresh-*.txt 2>/dev/null | head -1)
+          if [ -n "$latest" ]; then cp "$latest" refresh-reports/latest.txt; else cp refresh-console.txt refresh-reports/latest.txt; fi
+          echo "Last history line:"; tail -1 refresh-reports/history.log || true
+      - name: Push state back to the database
+        if: always() && steps.refresh.outcome != 'skipped'
+        run: python state_sync.py push
+      - name: Result
+        run: |
+          case "${{ steps.refresh.outputs.code }}" in
+            0) echo "Done (or nothing changed)." ;;
+            1) echo "::error::Canary failure - the run was rolled back. Read the report with: python state_sync.py pull"; exit 1 ;;
+            2) echo "::warning::Gate tripped - nothing applied. Read the report with: python state_sync.py pull"; exit 1 ;;
+            *) echo "::error::Infrastructure error (exit ${{ steps.refresh.outputs.code }})."; exit 1 ;;
+          esac
