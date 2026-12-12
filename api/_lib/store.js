@@ -1,0 +1,56 @@
+// Supabase data access over PostgREST (no SDK needed).
+//
+// Production uses the publishable (anon) key, so Row Level Security decides
+// what can be read: `answers` only returns rows with reviewed_at set and
+// is_stale false. The catalog of answer *slots* (which medicine/intent/form
+// rows exist, no bodies) comes from the security-definer function
+// public.answer_slots(), so the app can tell "not reviewed yet" from "no
+// leaflet" without being able to read an unreviewed body.
+
+const PAGE = 1000;
+
+export function restStore({ url, key }) {
+  if (!url || !key) throw new Error('SUPABASE_URL and a Supabase key are required');
+  const base = url.replace(/\/$/, '') + '/rest/v1';
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+
+  async function getAll(path) {
+    const rows = [];
+    for (let from = 0; ; from += PAGE) {
+      const r = await fetch(`${base}/${path}`, {
+        headers: { ...headers, 'Range-Unit': 'items', Range: `${from}-${from + PAGE - 1}` },
+      });
+      if (!r.ok && r.status !== 206) throw new Error(`Supabase ${path.split('?')[0]}: HTTP ${r.status}`);
+      const page = await r.json();
+      rows.push(...page);
+      if (page.length < PAGE) return rows;
+    }
+  }
+
+  return {
+    async loadCatalog() {
+      const [medicines, names, docs, confusables, slots] = await Promise.all([
+        getAll('medicines?select=id,key,generic_name,is_active&order=id'),
+        getAll('medicine_names?select=medicine_id,name,kind&order=id'),
+        getAll('cmi_documents?select=id,medicine_id,source_url,source_filename,form_group,cmi_version_date,fetched_at,withdrawn_at&order=id'),
+        getAll('confusable_pairs?select=a_id,b_id'),
+        getAll('rpc/answer_slots?select=*&order=id'),
+      ]);
+      return { medicines, names, docs, confusables, slots };
+    },
+    async getAnswer(id) {
+      const r = await fetch(`${base}/answers?id=eq.${Number(id)}&select=id,body,reviewed_at,is_stale,lang`, { headers });
+      if (!r.ok) return null;
+      const [row] = await r.json();
+      return row || null;
+    },
+    async logQuestion(entry) {
+      // Only the shape of the query: never the text, never a user id.
+      await fetch(`${base}/question_log`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify(entry),
+      });
+    },
+  };
+}

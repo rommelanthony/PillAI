@@ -33,10 +33,28 @@ if (missing.length) {
   );
 }
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+// Until a Firebase project exists (Route B step 1), run without it: the
+// medicines chat does not need Firebase at all. A placeholder config keeps the
+// SDK constructible so the rest of the app loads; reminders, Cheer Squad and
+// sign-in stay off (firebaseEnabled === false) instead of crashing the page.
+export const firebaseEnabled = missing.length === 0;
 
-// 🔔 Messaging
-const messaging = getMessaging(app);
+const PLACEHOLDER_CONFIG = {
+  apiKey: 'firebase-not-configured',
+  authDomain: 'not-configured.firebaseapp.com',
+  projectId: 'not-configured',
+  storageBucket: 'not-configured.appspot.com',
+  messagingSenderId: '0',
+  appId: '1:0:web:0',
+};
+
+const app = getApps().length
+  ? getApp()
+  : initializeApp(firebaseEnabled ? firebaseConfig : PLACEHOLDER_CONFIG);
+
+// 🔔 Messaging (unsupported in some browsers, e.g. iOS Safari outside a PWA)
+let messaging = null;
+try { messaging = getMessaging(app); } catch (e) { console.warn('[firebase] Messaging unavailable:', e?.code || e); }
 
 // 🔥 Firestore
 const db = getFirestore(app);
@@ -46,9 +64,11 @@ const auth = getAuth(app);
 onAuthStateChanged(auth, () => {}); // Prime auth readiness
 
 // 🚀 Anonymous sign-in (auto)
-signInAnonymously(auth).catch((error) => {
-  console.error('Anonymous sign-in error:', error);
-});
+if (firebaseEnabled) {
+  signInAnonymously(auth).catch((error) => {
+    console.error('Anonymous sign-in error:', error);
+  });
+}
 
 export {
   messaging, getToken, onMessage,  // notifications

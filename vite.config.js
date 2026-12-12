@@ -9,6 +9,11 @@ export default defineConfig({
   build: {
     outDir: 'dist'
   },
+  // Local development: `npm run dev:ask` (scripts/dev-ask-server.mjs) serves
+  // /api/ask on :3001; this forwards the app's calls to it.
+  server: {
+    proxy: { '/api/ask': 'http://localhost:3001' },
+  },
   plugins: [
     react(),
     VitePWA({

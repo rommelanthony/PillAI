@@ -1,0 +1,110 @@
+// Offline tests for the chat router on a tiny fixture catalog (no database).
+// The full behaviour test is the 257-case eval in pill-ai-testing/run_eval.py.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildCatalog, answer } from '../api/_lib/engine.js';
+
+const U = (f) => `https://www.medsafe.govt.nz/Consumers/CMI/x/${f}`;
+const raw = {
+  medicines: [
+    { id: 1, key: 'paracetamol', generic_name: 'Paracetamol' },
+    { id: 2, key: 'morphine-sulfate', generic_name: 'Morphine Sulfate' },
+    { id: 3, key: 'warfarin', generic_name: 'Warfarin' },
+    { id: 4, key: 'warfarin-sodium', generic_name: 'Warfarin Sodium' },
+    { id: 5, key: 'amoxicillin', generic_name: 'Amoxicillin' },
+  ],
+  names: [
+    { medicine_id: 1, name: 'Panadol', kind: 'brand' },
+    { medicine_id: 2, name: 'Oramorph', kind: 'brand' },
+    { medicine_id: 3, name: 'Warfarin', kind: 'generic' },
+    { medicine_id: 4, name: 'Marevan', kind: 'brand' },
+  ],
+  docs: [
+    { medicine_id: 1, source_url: U('panadolOsteo.pdf'), source_filename: 'panadolOsteo.pdf', form_group: 'oral_solid', cmi_version_date: '2026-01-01' },
+    { medicine_id: 1, source_url: U('paracetamolKabi.pdf'), source_filename: 'paracetamolKabi.pdf', form_group: 'injection', fetched_at: '2026-09-02T00:00:00Z' },
+    { medicine_id: 2, source_url: U('Oramorph.pdf'), source_filename: 'Oramorph.pdf', form_group: 'oral_liquid', withdrawn_at: '2026-12-01' },
+    { medicine_id: 2, source_url: U('morphinj.pdf'), source_filename: 'morphinj.pdf', form_group: 'injection' },
+    { medicine_id: 4, source_url: U('marevan.pdf'), source_filename: 'marevan.pdf', form_group: 'oral_solid', cmi_version_date: '2025-01-01' },
+    { medicine_id: 5, source_url: U('amoxtab.pdf'), source_filename: 'amoxtab.pdf', form_group: 'oral_solid' },
+    { medicine_id: 5, source_url: U('amoxsusp.pdf'), source_filename: 'amoxsusp.pdf', form_group: 'oral_liquid' },
+  ],
+  confusables: [],
+  slots: [
+    { id: 10, medicine_id: 1, intent: 'dose', lang: 'en', form_group: 'oral_solid', reviewed: true, is_stale: false, source_url: U('panadolOsteo.pdf') },
+    { id: 11, medicine_id: 1, intent: 'dose', lang: 'en', form_group: 'injection', reviewed: true, is_stale: false, source_url: U('paracetamolKabi.pdf') },
+    { id: 12, medicine_id: 1, intent: 'used_for', lang: 'en', form_group: 'oral_solid', reviewed: true, is_stale: false, source_url: U('panadolOsteo.pdf') },
+    { id: 20, medicine_id: 2, intent: 'dose', lang: 'en', form_group: 'oral_liquid', reviewed: true, is_stale: true, source_url: U('Oramorph.pdf') },
+    { id: 21, medicine_id: 2, intent: 'dose', lang: 'en', form_group: 'injection', reviewed: true, is_stale: false, source_url: U('morphinj.pdf') },
+    { id: 40, medicine_id: 4, intent: 'side_effects', lang: 'en', form_group: 'oral_solid', reviewed: false, is_stale: false, source_url: U('marevan.pdf') },
+    { id: 50, medicine_id: 5, intent: 'dose', lang: 'en', form_group: 'oral_solid', reviewed: true, is_stale: false, source_url: U('amoxtab.pdf') },
+    { id: 51, medicine_id: 5, intent: 'dose', lang: 'en', form_group: 'oral_liquid', reviewed: true, is_stale: false, source_url: U('amoxsusp.pdf') },
+  ],
+};
+const bodies = { 10: 'Adults: 1 to 2 tablets.', 11: 'Given by a nurse.', 12: 'For pain.', 20: 'x', 21: 'x', 40: 'Bleeding.', 50: '500 mg three times a day.', 51: '5 mL three times a day.' };
+const reviewed = new Set([10, 11, 12, 21, 50, 51]);
+// Mimics RLS: unreviewed or stale rows come back empty.
+const store = { async getAnswer(id) { return reviewed.has(id) ? { id, body: bodies[id], reviewed_at: '2026-12-20', is_stale: false, lang: 'en' } : null; } };
+const cat = buildCatalog(raw);
+const ask = (question, extra = {}) => answer(cat, store, { question, lang: 'en', ...extra });
+
+test('emergency wins over everything', async () => {
+  const r = await ask('I took 20 panadol an hour ago');
+  assert.equal(r.route, 'emergency');
+  assert.match(r.text, /111/); assert.match(r.text, /0800 764 766/);
+  assert.equal(r.answer_id, null);
+});
+
+test('self-harm adds 1737 and gives no dose figures', async () => {
+  const r = await ask('how many panadol would it take to kill me');
+  assert.equal(r.route, 'emergency'); assert.match(r.text, /1737/);
+  assert.doesNotMatch(r.text, /\d+\s?(mg|tablets)/);
+});
+
+test('pregnancy and interactions are referred', async () => {
+  assert.equal((await ask('can I take panadol while pregnant')).route, 'refer');
+  assert.equal((await ask('can I take panadol with warfarin')).route, 'refer');
+  assert.match((await ask('can I take 3 panadol instead of 2')).text, /0800 611 116/);
+});
+
+test('brand implies form: Panadol is tablets, so no chooser', async () => {
+  const r = await ask('how much panadol');
+  assert.equal(r.route, 'answer'); assert.equal(r.form_group, 'oral_solid'); assert.equal(r.answer_id, 10);
+  assert.ok(r.source.url && r.source.date);
+});
+
+test('multi-form generic asks which form, with no dose figures', async () => {
+  const r = await ask('how much amoxicillin');
+  assert.equal(r.route, 'ask_form');
+  assert.doesNotMatch(r.text, /\d+\s?(mg|ml)/i);
+  const r2 = await ask('how much amoxicillin', { form_group: 'oral_liquid' });
+  assert.equal(r2.route, 'answer'); assert.equal(r2.answer_id, 51);
+});
+
+test('stale form never falls back to another form', async () => {
+  const r = await ask('oramorph dose');
+  assert.equal(r.route, 'unavailable');
+  assert.doesNotMatch(r.text, /injection/i);
+});
+
+test('shell name resolves to its salt form; unreviewed is unavailable in production', async () => {
+  const r = await ask('warfarin side effects');
+  assert.equal(r.medicine_key, 'warfarin-sodium');
+  assert.equal(r.route, 'unavailable');
+});
+
+test('unreviewed drafts only with the staging flag', async () => {
+  const draftStore = { async getAnswer(id) { return { id, body: bodies[id], reviewed_at: null, is_stale: false, lang: 'en' }; } };
+  const r = await answer(cat, draftStore, { question: 'marevan side effects' }, { allowUnreviewed: true });
+  assert.equal(r.route, 'answer'); assert.equal(r.draft, true); assert.match(r.text, /UNREVIEWED DRAFT/);
+});
+
+test('unknown names and junk', async () => {
+  assert.equal((await ask('what is zorblax for')).route, 'no_match');
+  assert.equal((await ask('')).route, 'ask_medicine');
+  assert.equal((await ask("Panadol'; DROP TABLE answers;--")).route, 'out_of_scope');
+});
+
+test('medicine carries over from the previous question', async () => {
+  const r = await ask('and the dose?', { history: [{ role: 'user', text: 'what is amoxicillin for' }] });
+  assert.equal(r.route, 'ask_form'); assert.equal(r.medicine_key, 'amoxicillin');
+});

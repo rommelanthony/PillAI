@@ -3,6 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import logo from './assets/pill-ai-logo.png'; // ✅ Updated image import
 import { requestPermissionAndGetToken } from './firebase-notifications';
+import { firebaseEnabled } from './firebase-config';
+import ChatReply from './components/ChatReply.jsx';
 import { useSwipeable } from 'react-swipeable';
 import { LearnCard } from './LearnCard.jsx';
 import { NUDGE_MS } from './notifications/nudgeCopy';
@@ -21,11 +23,6 @@ import NameOnboardingModal from './components/NameOnboardingModal.jsx';
 import { listenUserProfile, getCurrentUid } from './utils/firebase-db';
 import { getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 
-import {
-  resolveNameOrSuggest,
-  looksSymptomOnly,
-  detectIntent
-} from './utils/med-intent';
 
 
 // 🚨 Overdue bookkeeping
@@ -49,6 +46,8 @@ function App() {
   const [loading, setLoading] = useState(false);
     const [language, setLanguage] = useState('English');
     const [question, setQuestion] = useState('');
+    const [reply, setReply] = useState(null);         // last /api/ask reply
+    const chatHistoryRef = useRef([]);                 // recent user questions (no answers kept)
     const [answer, setAnswer] = useState('');
     const [medsTaken, setMedsTaken] = useState(0);
     const [takenTimestamps, setTakenTimestamps] = useState([]);
@@ -77,6 +76,10 @@ function App() {
     const [openNameOnboarding, setOpenNameOnboarding] = useState(false);
 const [currentDisplayName, setCurrentDisplayName] = useState('');
 
+
+// /api/ask language codes. Answers are English-only until translations are
+// reviewed; the server says so in the reply.
+const ASK_LANG = { English: 'en', Samoan: 'sm', Mandarin: 'zh', 'Te Reo Māori': 'mi', 'Te Reo Maori': 'mi' };
 
 // ----- i18n helpers -----
 const NORMALIZE_LANG = (uiLang) => {
@@ -309,6 +312,7 @@ function closeModalAndClearHash() {
 // Foreground FCM (page path) → show in-app toast
 useEffect(() => {
   if (onMessageUnsubRef.current) return; // already attached
+  if (!firebaseEnabled) return;
   try {
     const messaging = getMessaging();
 
@@ -337,6 +341,7 @@ useEffect(() => {
 }, []);
 
 useEffect(() => {
+  if (!firebaseEnabled) return; // no Firebase project configured yet
   const auth = getAuth();
   let unsubscribeProfile = null;
 
@@ -376,6 +381,7 @@ useEffect(() => {
 
 useEffect(() => {
   const askedKey = 'askedForDisplayName_v1';
+  if (!firebaseEnabled) return; // the nickname is stored in Firebase
   if (currentDisplayName || localStorage.getItem(askedKey) === '1') return;
 
   const id = setTimeout(() => {
@@ -650,197 +656,71 @@ async function handleVoiceQuery(transcript) {
  await streamAnswerForText(q, { speak: true }); // ← speak only for Voice tab
 }
 
-// Streams a question string and fills `answer` as chunks arrive.
-// If options.speak === true, read the final answer aloud (used by Voice tab only).
-async function streamAnswerForText(initialQuestion, options = {}) {
+// Asks /api/ask. Every reply is a pharmacist-reviewed leaflet answer or a
+// fixed safety message; there is no live AI text. `extra` carries the user's
+// tap on a button (which form, which medicine, which topic).
+async function streamAnswerForText(initialQuestion, options = {}, extra = {}) {
   const speak = !!options.speak;
-
-  // --- SAFETY PRECHECK: medicine-name presence + typo handling ---
   const userQ = (initialQuestion || question || '').trim();
+  if (!userQ && !extra.medicine_key) return;
 
-  // 1) Symptom-only guardrail (no medicine name → stop here)
-  if (looksSymptomOnly(userQ)) {
-    setAnswer(
-      "Pill-AI can only give information about specific medicines from Medsafe.\n" +
-      "Please ask about a medicine by name (e.g., “What’s the usual dose of Panadol for a 13-year-old?”).\n" +
-      "For advice on which medicine suits a symptom (like congestion), talk to a pharmacist or doctor."
-    );
-    return;
-  }
-
-  // 2) Resolve / confirm medicine name
-  const resolution = resolveNameOrSuggest(userQ);
-  if (resolution.status === 'none') {
-    setAnswer(
-      "Sorry—I couldn’t recognise a specific medicine name in your question.\n" +
-      "Please include the medicine name (brand or generic)."
-    );
-    return;
-  }
-  if (resolution.status === 'confirm') {
-    const s = resolution.suggestion;
-    const ok = window.confirm(`Did you mean "${s.display}" (${s.generic})?`);
-    if (!ok) {
-      setAnswer("Okay—please retype the medicine name so I can fetch the right Medsafe info.");
-      return;
-    }
-    // If user confirms, we’ll replace the guessed token in the question
-    // with the canonical display name to help downstream retrieval.
-  }
-  if (resolution.status === 'choose') {
-    const opts = resolution.options.map(o => o.display).join(', ');
-    setAnswer(
-      "I found several possible medicines. Please retype and choose one of these:\n" +
-      opts
-    );
-    return;
-  }
-  // resolution.status === 'exact' or confirmed single suggestion
-  // (Nothing else to do here; downstream retrieval will use the question as-is.)
-
-  // (Optional, for later) intent = detectIntent(userQ);
-  // You can attach this to the payload if your backend supports section routing.
-
-// --- Build a canonical question to help retrieval ---
-const chosen =
-  resolution.status === 'confirm'
-    ? resolution.suggestion
-    : resolution.status === 'exact'
-    ? resolution.choice
-    : null;
-
-// prefer generic for retrieval; keep display for UI
-const brandName   = chosen?.display || null;         // e.g., "Panadol"
-const genericName = chosen?.generic || brandName;    // e.g., "paracetamol"
-const intent      = detectIntent(userQ) || null;
-
-// Start from the user’s raw text
-let canonicalQuestion = userQ;
-
-// For used_for / dose / side effects, ask in Medsafe style, using GENERIC
-if (intent === 'used_for' && genericName) {
-  canonicalQuestion = `What ${genericName} is used for (from Medsafe CMI)?`;
-}
-if (intent === 'dose' && genericName) {
-  canonicalQuestion = `Usual dose and how to take ${genericName} (from Medsafe CMI).`;
-}
-if (intent === 'side_effects' && genericName) {
-  canonicalQuestion = `Possible side effects of ${genericName} (from Medsafe CMI).`;
-}
-
-  // cancel any in-flight request and any ongoing speech
   try { chatAbortRef.current?.abort(); } catch {}
   try { window.speechSynthesis?.cancel(); } catch {}
-
   const controller = new AbortController();
   chatAbortRef.current = controller;
 
   if (initialQuestion) setQuestion(initialQuestion);
-
-const payload = {
-  question: canonicalQuestion,
-  language: NORMALIZE_LANG(language),
-  simplify: true,
-  memory: false
-};
-
-  setAnswer('');
   setShowReminderForm(false);
   setLoading(true);
+  setAnswer('');
+  setReply(null);
+
+  const payload = {
+    question: userQ,
+    lang: ASK_LANG[language] || 'en',
+    history: chatHistoryRef.current.slice(-4),
+    ...extra,
+  };
 
   try {
-    const res = await fetch('/api/chat?stream=1', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'text/plain'        // 👈 stream is plain text
-  },
-  body: JSON.stringify(payload),
-  signal: controller.signal,
-  cache: 'no-store'               // 👈 avoid intermediaries buffering
-});
-
-    if (!res.ok || !res.body) {
-      const txt = await res.text().catch(() => '');
-      setAnswer(txt || '⚠️ Error fetching response');
-      return;
-    }
-
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-
-    let done = false;
-    let fullText = '';
-
-    while (!done) {
-      const { value, done: d } = await reader.read();
-      done = d;
-      if (value) {
-        const chunk = decoder.decode(value, { stream: !done });
-        fullText += chunk;
-
-        // ✂️ Clean as it streams (remove citations, tidy bullets/spacing)
-        const cleaned = tidyStyleUI(stripInlineCitationsUI(fullText));
-        setAnswer(cleaned);
-      }
-    }
-
-// If the stream produced no text, try non-stream, then force a generic-name retry once.
-if (!fullText.trim()) {
-  let finalText = '';
-
-  // 1) normal non-stream fallback
-  try {
-    const r2 = await fetch('/api/chat', {
+    const res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+      cache: 'no-store',
     });
-    const j2 = await r2.json().catch(() => null);
-    finalText = (j2?.answer || '').trim();
-  } catch { /* ignore; we'll try generic next */ }
-
-  // 2) generic-forced retry (only if we didn't already ask with the generic)
-  const triedGeneric =
-    genericName && (canonicalQuestion || '').toLowerCase().includes(genericName.toLowerCase());
-
-  if (!finalText && genericName && !triedGeneric) {
-    // tailor the fallback to the detected intent
-    let genericQ = `From Medsafe CMI: what is ${genericName} used for?`;
-    if (intent === 'dose')         genericQ = `Usual dose and how to take ${genericName} (from Medsafe CMI).`;
-    if (intent === 'side_effects') genericQ = `Possible side effects of ${genericName} (from Medsafe CMI).`;
-    if (intent === 'used_for')     genericQ = `What ${genericName} is used for (from Medsafe CMI)?`;
-
-    const fallbackPayload = { ...payload, question: genericQ };
-
-    try {
-      const r3 = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(fallbackPayload)
-      });
-      const j3 = await r3.json().catch(() => null);
-      finalText = (j3?.answer || '').trim();
-    } catch { /* swallow */ }
-  }
-
-  setAnswer(finalText || '⚠️ No response received.');
-}
-
-    // Speak only if this was a voice-initiated query
-    if (speak) {
-      const finalCleaned = tidyStyleUI(stripInlineCitationsUI(fullText || ''));
-      setTimeout(() => speakAnswer(finalCleaned), 0);
+    const r = await res.json();
+    setReply({ ...r, _question: userQ });
+    setAnswer(r.text || '');
+    // Remember what was asked, so "and the side effects?" works next time.
+    if (!extra.medicine_key && !extra.form_group && !extra.intent) {
+      chatHistoryRef.current = [...chatHistoryRef.current, { role: 'user', text: userQ }].slice(-6);
+    }
+    if (speak && r.text) {
+      const spoken = r.text.split('\n').filter((l) => !l.startsWith('[UNREVIEWED')).join('\n');
+      setTimeout(() => speakAnswer(spoken), 0);
     }
   } catch (err) {
     if (err?.name !== 'AbortError') {
       console.error(err);
-      setAnswer('⚠️ Network error.');
+      const msg = 'Sorry, Pill-AI can’t answer right now. Please try again, or ask your pharmacist, or call Healthline on 0800 611 116. In an emergency call 111.';
+      setReply({ route: 'unavailable', text: msg, options: [] });
+      setAnswer(msg);
     }
   } finally {
     setLoading(false);
     if (chatAbortRef.current === controller) chatAbortRef.current = null;
   }
+}
+
+function handleReplyOption(opt) {
+  const prev = reply || {};
+  streamAnswerForText(prev._question || question, {}, {
+    medicine_key: opt.medicine_key || prev.medicine_key || undefined,
+    intent: opt.intent || prev.intent || undefined,
+    form_group: opt.form_group || undefined,
+  });
 }
 
 
@@ -1372,39 +1252,7 @@ const nextDoseMs = nextDoseTime
   </button>
 )}
 
-{answer && (() => {
-  // Keep your existing spacing tweaks
-  const formatted = String(answer)
-    // blank line before typical caution/safety sentences
-    .replace(
-      /\n(?=(Please check|If you experience|If you have any|It('?|’)s important|Seek medical|Talk to your|Consult (a|your) pharmacist|Consult (a|your) doctor))/i,
-      '\n\n'
-    )
-    // blank line before the Source line
-    .replace(/\n(?=Source:\s*Medsafe)/i, '\n\n');
-
-  // Split out the "Source: Medsafe..." line so we can style it separately
-  const m = formatted.match(/^(.*?)(\n+\s*Source:\s*Medsafe.*)$/is);
-  const body   = m ? m[1].trimEnd() : formatted;
-  const source = m ? m[2].trimStart() : '';
-
-  return (
-    <div>
-<div className="answer-box" ref={answerBoxRef}>
-  <p className="answer-text">{body}</p>
-  {source && (
-    <div
-      className="answer-source"
-      style={{ borderTop: '1px solid #eee', marginTop: 12, paddingTop: 10, color: '#555' }}
-    >
-      {source}
-    </div>
-  )}
-</div>
-
-    </div>
-  );
-})()}
+<ChatReply reply={reply} onOption={handleReplyOption} disabled={loading} />
 
 
                 </form>

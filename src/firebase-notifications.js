@@ -1,16 +1,16 @@
 // src/firebase-notifications.js
 import { getToken } from 'firebase/messaging';
-import { messaging } from './firebase-config'; // ✅ use the instance you already export
+import { messaging, firebaseEnabled } from './firebase-config';
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
 
-// 🔎 ADD THESE TWO LINES (right after VAPID_KEY):
-console.log('[FCM][DEBUG] VAPID exists?', Boolean(VAPID_KEY));
-console.log('[FCM][DEBUG] VAPID preview:', VAPID_KEY ? (VAPID_KEY.slice(0, 6) + '…  len=' + VAPID_KEY.length) : 'MISSING');
-
-// …rest of your file unchanged…
 
 export const requestPermissionAndGetToken = async () => {
+  // No Firebase project yet, or no push support: don't ask for a permission
+  // we cannot use.
+  if (!firebaseEnabled || !messaging || !VAPID_KEY || typeof Notification === 'undefined') {
+    return null;
+  }
   try {
     console.log('[FCM] Requesting notification permission…');
     const permission = await Notification.requestPermission();
