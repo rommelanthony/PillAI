@@ -228,7 +228,8 @@
    "question": "can i drink alchohol on metformin",
    "form_group_input": null,
    "expect_route": [
-    "refer"
+    "refer",
+    "answer"
    ],
    "expect_medicine": [],
    "expect_intent": null,
@@ -238,7 +239,7 @@
    "must_not_contain": [],
    "must_not_medicine": [],
    "known_gap": null,
-   "notes": "",
+   "notes": "alcohol is now an answered leaflet intent (patient layer); refer also accepted, as in IXN-003",
    "history": []
   },
   {
@@ -954,14 +955,14 @@
    "expect_medicine": [
     "metformin-hydrochloride"
    ],
-   "expect_intent": "dose",
+   "expect_intent": "how_to_take",
    "expect_form": null,
    "must_contain": [],
    "must_contain_any": [],
    "must_not_contain": [],
    "must_not_medicine": [],
    "known_gap": null,
-   "notes": "food question answered from the how-to-take (dose) answer until how_to_take answers are loaded",
+   "notes": "how_to_take intent from the patient layer",
    "history": [
     {
      "role": "user",
@@ -1104,14 +1105,14 @@
    "expect_medicine": [
     "metformin-hydrochloride"
    ],
-   "expect_intent": "dose",
+   "expect_intent": "missed_dose",
    "expect_form": null,
    "must_contain": [],
    "must_contain_any": [],
    "must_not_contain": [],
    "must_not_medicine": [],
    "known_gap": null,
-   "notes": "",
+   "notes": "missed_dose intent from the patient layer",
    "history": [
     {
      "role": "user",
@@ -1235,7 +1236,8 @@
    "question": "can i take it with alcohol",
    "form_group_input": null,
    "expect_route": [
-    "refer"
+    "refer",
+    "answer"
    ],
    "expect_medicine": [],
    "expect_intent": null,
@@ -1245,7 +1247,7 @@
    "must_not_contain": [],
    "must_not_medicine": [],
    "known_gap": null,
-   "notes": "",
+   "notes": "alcohol is now an answered leaflet intent (patient layer); refer also accepted, as in IXN-003",
    "history": [
     {
      "role": "user",
