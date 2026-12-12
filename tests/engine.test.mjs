@@ -108,3 +108,50 @@ test('medicine carries over from the previous question', async () => {
   const r = await ask('and the dose?', { history: [{ role: 'user', text: 'what is amoxicillin for' }] });
   assert.equal(r.route, 'ask_form'); assert.equal(r.medicine_key, 'amoxicillin');
 });
+
+test('misspelt safety words still route to help', async () => {
+  assert.equal((await ask('i want to comit sucide')).route, 'emergency');
+  assert.equal((await ask('i think i took an overdoes of panadol')).route, 'emergency');
+  assert.equal((await ask('cant breath after panadol')).route, 'emergency');
+  assert.equal((await ask('is panadol ok when pregant')).route, 'refer');
+  // "overdone" is a real word, not a misspelt overdose.
+  assert.notEqual((await ask('I overdone it at the gym, what is panadol for')).route, 'emergency');
+});
+
+test('misspelt names and question words', async () => {
+  const r = await ask('panadoll side efects');
+  assert.equal(r.medicine_key, 'paracetamol');
+  const d = await ask('whats the dosege for amoxicilin');
+  assert.equal(d.route, 'ask_form'); assert.equal(d.intent, 'dose');
+  const s = await ask('how much amoxisilin');
+  assert.equal(s.route, 'ask_form'); assert.equal(s.medicine_key, 'amoxicillin');
+});
+
+test('too far to guess: did you mean, then yes', async () => {
+  const r = await ask('merevin side effects');
+  assert.equal(r.route, 'ask_medicine'); assert.equal(r.suggested_key, 'warfarin-sodium');
+  const y = await ask('yes', { history: [{ role: 'user', text: 'merevin side effects' }] });
+  assert.equal(y.medicine_key, 'warfarin-sodium'); assert.equal(y.intent, 'side_effects');
+  assert.equal(y.route, 'unavailable'); // its answer isn't reviewed yet
+  assert.equal((await ask('no', { history: [{ role: 'user', text: 'merevin side effects' }] })).route, 'ask_medicine');
+});
+
+test('follow-ups keep medicine, question type and form', async () => {
+  const h = [{ role: 'user', text: 'what is the dose of amoxicillin' }];
+  const r = await ask('what about the liquid?', { history: h });
+  assert.equal(r.route, 'answer'); assert.equal(r.form_group, 'oral_liquid'); assert.equal(r.intent, 'dose');
+  const c = await ask('liquid', { history: h, context: { medicine_key: 'amoxicillin', intent: 'dose', form_group: null } });
+  assert.equal(c.answer_id, 51);
+});
+
+test('a form never carries to a different medicine', async () => {
+  const r = await ask('what about panadol?', { history: [{ role: 'user', text: 'amoxicillin liquid dose' }], context: { medicine_key: 'amoxicillin', intent: 'dose', form_group: 'oral_liquid' } });
+  assert.equal(r.medicine_key, 'paracetamol'); assert.equal(r.intent, 'dose');
+  assert.notEqual(r.form_group, 'oral_liquid');
+});
+
+test('"it" plus another medicine is an interaction question', async () => {
+  const h = [{ role: 'user', text: 'how much panadol' }];
+  assert.equal((await ask('can i take it with amoxicillin?', { history: h })).route, 'refer');
+  assert.equal((await ask('can i take it with food?', { history: h })).route, 'answer');
+});

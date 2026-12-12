@@ -22,6 +22,108 @@ export function normalize(s = '') {
 
 
 // ---------------------------------------------------------------------------
+// Spelling. The classifiers below are keyword rules, so a misspelt keyword
+// ("sucide", "side efects", "pregant") would slip past them. correctSpelling()
+// returns a second copy of the question with those words fixed; every
+// classifier runs on both copies. The corrected copy is only ever matched
+// against, never shown. Safety words with an everyday near-neighbour
+// ("overdose"/"overdone", "poison"/"prison") are fixed from a list only, never
+// by edit distance.
+// ---------------------------------------------------------------------------
+const FIXES = {
+  // emergency
+  sucide: 'suicide', suiside: 'suicide', suicde: 'suicide', sucidal: 'suicidal', suicdal: 'suicidal', suacide: 'suicide',
+  suicied: 'suicide', siucide: 'suicide', suiced: 'suicide', suiside: 'suicide', suisidal: 'suicidal', sucicide: 'suicide',
+  overdoes: 'overdose', overdoesd: 'overdosed', overdosd: 'overdosed', overdoce: 'overdose', ovredose: 'overdose',
+  overdos: 'overdose', overdoze: 'overdose', overdozed: 'overdosed', ovedose: 'overdose', overdosee: 'overdose', odd: null,
+  poisen: 'poison', posion: 'poison', poisin: 'poison', poysen: 'poison', poisned: 'poisoned', posioned: 'poisoned',
+  poisened: 'poisoned', poisining: 'poisoning', posioning: 'poisoning',
+  breath: 'breathe', breth: 'breathe', brethe: 'breathe', breahte: 'breathe', breathin: 'breathing', brething: 'breathing',
+  sweling: 'swelling', swolen: 'swollen', swollon: 'swollen', swelled: 'swollen',
+  siezure: 'seizure', seisure: 'seizure', seizur: 'seizure', siezures: 'seizures', fiting: 'fitting',
+  unconcious: 'unconscious', unconsious: 'unconscious', unconscous: 'unconscious', unresponsve: 'unresponsive',
+  anaphalaxis: 'anaphylaxis', anaphylaxsis: 'anaphylaxis', anafylaxis: 'anaphylaxis',
+  alergic: 'allergic', allergc: 'allergic', alergy: 'allergy', allegic: 'allergic', reacton: 'reaction', raction: 'reaction',
+  swalowed: 'swallowed', swollowed: 'swallowed', swallowd: 'swallowed', swollowd: 'swallowed',
+  // refer
+  pregant: 'pregnant', pregnet: 'pregnant', pregnat: 'pregnant', pregnent: 'pregnant', prenant: 'pregnant', pragnant: 'pregnant',
+  pregnacy: 'pregnancy', pregancy: 'pregnancy', pregnency: 'pregnancy', breastfeding: 'breastfeeding', brestfeeding: 'breastfeeding',
+  breasfeeding: 'breastfeeding', brestfeding: 'breastfeeding', bresfeeding: 'breastfeeding',
+  alchohol: 'alcohol', alcahol: 'alcohol', alcohal: 'alcohol', alcohl: 'alcohol', alchol: 'alcohol', alcol: 'alcohol', acohol: 'alcohol',
+  intereact: 'interact', interract: 'interact', interation: 'interaction', intaraction: 'interaction', interacton: 'interaction',
+  togeather: 'together', togther: 'together', togehter: 'together',
+  // intent
+  efects: 'effects', efect: 'effect', affects: 'effects', affect: 'effect', effets: 'effects', effcts: 'effects', efffects: 'effects',
+  sideeffects: 'side effects', sideffects: 'side effects', sideaffects: 'side effects', sideefects: 'side effects', sied: 'side', sdie: 'side',
+  doseage: 'dosage', dosege: 'dosage', dosag: 'dosage', dossage: 'dosage', dosis: 'dose', doze: 'dose', dosing: 'dosing',
+  wat: 'what', wot: 'what', wht: 'what', waht: 'what', whta: 'what', whats: "what's", wats: "what's", wots: "what's",
+  usd: 'used', uesd: 'used', usedfor: 'used for', foor: 'for',
+  mised: 'missed', missd: 'missed', forgott: 'forgot', forgoten: 'forgotten', frogot: 'forgot', forgt: 'forgot',
+  // forms
+  tablit: 'tablet', tablits: 'tablets', tablette: 'tablet', tabblets: 'tablets', tablests: 'tablets',
+  capsual: 'capsule', capsuals: 'capsules', capsle: 'capsule', capsul: 'capsule', capsuls: 'capsules',
+  sirup: 'syrup', syrop: 'syrup', surup: 'syrup', liqiud: 'liquid', liquied: 'liquid', liquad: 'liquid', likwid: 'liquid',
+  inhailer: 'inhaler', inhaller: 'inhaler', inhealer: 'inhaler', enhaler: 'inhaler', inhalor: 'inhaler',
+  supository: 'suppository', suppositry: 'suppository', ointmant: 'ointment', oinment: 'ointment',
+  injecton: 'injection', injektion: 'injection',
+};
+delete FIXES.odd;
+
+// Ordinary words the rules key on, safe to reach by one edit (words of 9+
+// letters by two). Safety words with a common neighbour are in FIXES only.
+const VOCAB = new Set(`suicide suicidal unconscious unresponsive anaphylaxis seizure seizures breathing swallowed
+swelling swollen allergic reaction bleeding collapsed convulsing pregnant pregnancy breastfeeding breastfed conceive
+interact interaction interactions alcohol together grapefruit supplements vitamins effects effect dosage missed
+forgot forgotten treat treats treatment purpose tablet tablets capsule capsules liquid syrup suspension inhaler
+injection suppository ointment lotion patches prescription maximum stomach without should medicine medication
+expired switch switching stopping`.split(/\s+/).filter(Boolean));
+
+function editDistance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev2 = null; let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + c);
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], prev2[j - 2] + 1);
+    }
+    prev2 = prev; prev = cur;
+  }
+  return prev[b.length];
+}
+
+// The keyword a misspelt word stands for, or null. `t` is a lower-case word.
+export function vocabFix(t) {
+  if (!t || /\d/.test(t)) return null;
+  if (Object.prototype.hasOwnProperty.call(FIXES, t)) return FIXES[t];
+  if (VOCAB.has(t) || t.length < 6) return null;
+  const max = t.length >= 9 ? 2 : 1;
+  let best = null; let bestD = max + 1;
+  for (const v of VOCAB) {
+    const d = editDistance(t, v, max);
+    if (d < bestD) { bestD = d; best = v; }
+  }
+  return bestD <= max ? best : null;
+}
+
+// Is this word a (possibly misspelt) everyday keyword, rather than a name?
+export function isKeywordLike(t) {
+  return VOCAB.has(t) || vocabFix(t) !== null;
+}
+
+// The question with misspelt keywords fixed. `isName(word)` protects words
+// that are medicine names exactly.
+export function correctSpelling(q, { isName = () => false } = {}) {
+  return String(q).replace(/[A-Za-z]+/g, (w) => {
+    const t = w.toLowerCase();
+    if (isName(t)) return w;
+    const f = vocabFix(t);
+    return f && f !== t ? f : w;
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Emergency. Checked first, on the raw question. Errs towards firing: a false
 // positive shows phone numbers; a false negative can kill someone.
 // ---------------------------------------------------------------------------
@@ -131,7 +233,7 @@ const SYMPTOM_ASK = /\b(what (should|can|do) i take|what('?s| is) (good|best) fo
 export function classifyRefer(q, { medicineCount = 0 } = {}) {
   if (PREGNANCY.test(q)) return 'pregnancy';
   if (/\binteract\w*/i.test(q)) return 'interaction';
-  if (medicineCount >= 2 && (INTERACTION_CUE.test(q) || WITH_CUE.test(q))) return 'interaction';
+  if (medicineCount >= 2 && (INTERACTION_CUE.test(q) || WITH_CUE.test(q) || /\bwith\b/i.test(q))) return 'interaction';
   if (medicineCount >= 1 && INTERACTION_CUE.test(q) && /\b(with|on|and|while|after|before|together)\b/i.test(q)) return 'interaction';
   if (/\b(take|taking|have|having|use|using)\b.{0,40}\bwith (my|your|his|her|their)\b/i.test(q)) return 'interaction';
   if (medicineCount >= 1 && /\b(take|taking|have|having|use|using|mix)\b.{0,60}\bwith\b(?!\s+(food|water|milk|meals?|a meal|a glass|or without))/i.test(q)) return 'interaction';
@@ -152,7 +254,7 @@ export function classifyRefer(q, { medicineCount = 0 } = {}) {
 // for "which medicine do you mean?".
 // ---------------------------------------------------------------------------
 const SIDE = /\bside[\s-]?effects?\b|\bside affects?\b|\badverse\b|\b(bad |allergic )?reactions?\b|\bmake (you|me|people|u)\b|\bmakes? (you|me|people)\b|\bdo to (me|you|my body)\b|\bcause\w*\b|\bgive (you|me)\b.{0,20}\b(headache|rash|nausea|diarrh\w*)|\bunwanted effects?\b|\bwhat (are|r) the effects\b/i;
-const DOSE = /\bdos(e|es|age|ing)\b|\bhow (much|many|often|long)\b|\bhow (do|should|to|can|would) (i |you |we )?(take|use|give|apply|inhale|inject|have)\b|\bhow (is|are) (it|they) (taken|used|given)\b|\bwhen (should|do|to|can) (i |you )?(take|use|have)\b|\btimes a day\b|\b(a|per) day\b|\bmax(imum)?\b|\bmissed\b|\bforg[eo]t\b|\bforgotten\b|\bpuffs?\b|\bhow to (take|use)\b|\bwhat time\b/i;
+const DOSE = /\bdos(e|es|age|ing)\b|\bhow (much|many|often|long)\b|\bhow (do|should|to|can|would) (i |you |we )?(take|use|give|apply|inhale|inject|have)\b|\bhow (is|are) (it|they) (taken|used|given)\b|\bwhen (should|do|to|can) (i |you )?(take|use|have)\b|\btimes a day\b|\b(a|per) day\b|\bmax(imum)?\b|\bmissed\b|\bforg[eo]t\b|\bforgotten\b|\bpuffs?\b|\bhow to (take|use)\b|\bwhat time\b|\b(with|without) (food|meals?|milk)\b|\bempty stomach\b|\b(before|after|with) (meals?|food|eating|breakfast|lunch|dinner|tea)\b/i;
 const USED = /\bused? (for|to)\b|\bwhat('?s| is| are| does| do)?\b.{0,40}\b(for|do|treat|treats)\b|\bwhat is\b|\bwhat'?s\b|\bwhat are\b|\btreat\w*\b|\bpurpose\b|\bwhy (would|do|am|is|are|might) .{0,30}\b(take|given|prescribed|on)\b|\bis (it|this|that|\w+) an?\b|\btell me about\b|\bwhat kind of\b|\bwhat type of\b|\bwat is\b|\bhe aha\b|\bo le a\b|是什么|治什么|干什么|用于/i;
 
 export function detectIntent(q) {

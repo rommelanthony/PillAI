@@ -8,6 +8,7 @@
 import {
   normalize, classifyEmergency, classifyOutOfScope, classifyRefer,
   detectIntent, hasExplicitIntent, detectForm, FORM_GROUPS, T,
+  correctSpelling, isKeywordLike,
 } from './text.js';
 import BRAND_FORMS from './brand-forms.js';
 
@@ -126,11 +127,12 @@ export function buildCatalog(raw) {
   }
 
   const singleTokenKeys = [...index.keys()].filter((k) => !k.includes(' ') && k.length >= 5);
+  const phonKeys = singleTokenKeys.map((k) => [k, phon(k)]);
   const maxTokens = Math.min(6, Math.max(...[...index.keys()].map((k) => k.split(' ').length)));
 
   const keyToId = new Map([...meds.values()].map((m) => [m.key, m.id]));
 
-  return { meds, docsByMed, docByUrl, slotsByMed, confusable, index, keysByMed, singleTokenKeys, maxTokens, keyToId };
+  return { meds, docsByMed, docByUrl, slotsByMed, confusable, index, keysByMed, singleTokenKeys, phonKeys, maxTokens, keyToId };
 }
 
 // ---------------------------------------------------------------------------
@@ -151,6 +153,15 @@ function damerau(a, b, max) {
     if (rowMin > max) return max + 1;
   }
   return d[a.length][b.length];
+}
+
+// A rough sound-alike spelling: "ibuprophen", "sertraleen" and "amoxisillin"
+// land on the same string as the real name.
+export function phon(s) {
+  return String(s).toLowerCase()
+    .replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k')
+    .replace(/q/g, 'k').replace(/x/g, 'ks').replace(/z/g, 's').replace(/th/g, 't').replace(/y/g, 'i')
+    .replace(/ee|ea|ie/g, 'i').replace(/oo|ou/g, 'u').replace(/(.)\1+/g, '$1').replace(/e$/, '');
 }
 
 function fuzzyAllowance(len) {
@@ -181,18 +192,36 @@ export function findNames(cat, question) {
     const e = cat.index.get(toks[i] + toks[i + 1]);
     if (e) { exact.push({ key: toks[i] + toks[i + 1], ids: [...e.ids], kinds: [...e.kinds], display: e.display, at: i }); used[i] = used[i + 1] = true; }
   }
+  // Misspelt names. Each hit carries a confidence:
+  //   sure:  within the edit allowance, or sounds exactly the same
+  //   check: one edit past the allowance, or sounds nearly the same.
+  //          These are never answered directly: the user is asked "Did you mean X?"
   const fuzzy = [];
   if (exact.length === 0) {
     toks.forEach((t, i) => {
-      if (used[i] || STOP.has(t) || /\d/.test(t)) return;
+      if (used[i] || STOP.has(t) || /\d/.test(t) || t.length < 5) return;
+      if (isKeywordLike(t)) return; // "efects", "pregant", "tablit" are not names
       const max = fuzzyAllowance(t.length);
-      if (!max) return;
-      let best = max + 1; let hits = [];
+      const loose = t.length >= 7 ? max + 1 : max;
+      let best = loose + 1; let hits = [];
       for (const k of cat.singleTokenKeys) {
-        const dist = damerau(t, k, max);
-        if (dist < best) { best = dist; hits = [k]; } else if (dist === best && dist <= max) hits.push(k);
+        const dist = damerau(t, k, loose);
+        if (dist < best) { best = dist; hits = [k]; } else if (dist === best && dist <= loose) hits.push(k);
       }
-      if (best <= max) for (const k of hits) fuzzy.push({ token: t, key: k, ids: [...cat.index.get(k).ids], kinds: [...cat.index.get(k).kinds], display: cat.index.get(k).display, dist: best });
+      const p = phon(t);
+      const sounds = cat.phonKeys.filter(([, pk]) => pk === p).map(([k]) => k);
+      const push = (k, dist, sure) => fuzzy.push({ token: t, key: k, ids: [...cat.index.get(k).ids], kinds: [...cat.index.get(k).kinds], display: cat.index.get(k).display, dist, sure });
+      if (best <= max) { for (const k of hits) push(k, best, true); return; }
+      if (sounds.length) { for (const k of sounds) push(k, best, true); return; }
+      if (best <= loose) { for (const k of hits) push(k, best, false); return; }
+      if (p.length >= 5) {
+        let pb = 2; let ph = [];
+        for (const [k, pk] of cat.phonKeys) {
+          const d = damerau(p, pk, 1);
+          if (d < pb) { pb = d; ph = [k]; } else if (d === pb && d <= 1) ph.push(k);
+        }
+        if (pb <= 1) for (const k of ph) push(k, max + 1, false);
+      }
     });
   }
   return { exact, fuzzy };
@@ -305,8 +334,66 @@ function medName(cat, group) {
 function out(route, extra) {
   return {
     route, medicine_key: null, intent: null, form_group: null, answer_id: null,
-    refer_reason: null, source: null, options: [], text: '', ...extra,
+    refer_reason: null, source: null, options: [], text: '', suggested_key: null, ...extra,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Conversation context. The client sends the last few questions (`history`)
+// and, optionally, what the last reply was about (`context`). Context only
+// ever fills gaps in the new question; it never overrides what was typed.
+// ---------------------------------------------------------------------------
+const FOLLOW_UP = /^\s*(and|also|so|ok(ay)?|then|but)\b|\b(what|how) about\b|\bwhat if\b|\bsame (for|with)\b|\b(it|its|it'?s|this|that|them|they|these|those|this one|that one|the same)\b/i;
+const PRONOUN = /\b(it|its|it'?s|this|that|them|they|these|those|this one|that one)\b/i;
+const AFFIRM = /^\s*(yes|yeah|yea|yep|yup|ya|yes please|y|correct|right|that'?s (it|right|the one|correct)|that one|sure)\s*[.!]*\s*$/i;
+const DENY = /^\s*(no|nope|nah|neither|none|wrong|not that one)\s*[.!]*\s*$/i;
+
+function sameGroup(a, b) { return !!a && !!b && a.some((id) => b.includes(id)); }
+
+function groupForKey(cat, key) {
+  if (typeof key !== 'string' || !cat.keyToId.has(key)) return null;
+  const id = cat.keyToId.get(key);
+  const r = resolveIds(cat, [id]);
+  return r.kind === 'one' ? r.group : [id];
+}
+
+// What the conversation so far was about: { group, brandKeys, intent, form, suggested }.
+function priorContext(cat, req, history) {
+  const c = req.context && typeof req.context === 'object' ? req.context : {};
+  const prev = { group: null, brandKeys: [], intent: null, form: null, suggested: null };
+  // From the questions, newest first.
+  for (const h of [...history].reverse()) {
+    if (h?.role !== 'user' || !h.text) continue;
+    const text = String(h.text).slice(0, MAX_Q);
+    const fixed = correctSpelling(text, { isName: (t) => cat.index.has(t) });
+    const f = findNames(cat, text);
+    if (!prev.intent) prev.intent = detectIntent(text) || detectIntent(fixed);
+    if (f.exact.length) {
+      const r = resolveIds(cat, f.exact[0].ids);
+      if (r.kind === 'one') {
+        prev.group = r.group;
+        prev.brandKeys = f.exact.filter((e) => e.kinds.includes('brand')).map((e) => e.key);
+        prev.form = detectForm(text) || detectForm(fixed);
+      }
+      break;
+    }
+    if (f.fuzzy.length) {
+      const r = resolveIds(cat, [...new Set(f.fuzzy.flatMap((x) => x.ids))]);
+      if (r.kind === 'one') prev.suggested = r.group;
+      break;
+    }
+  }
+  // The last reply's own context wins over what we can work out from the text.
+  const g = groupForKey(cat, c.medicine_key);
+  if (g) {
+    if (!sameGroup(g, prev.group)) { prev.brandKeys = []; prev.form = null; }
+    prev.group = g;
+    if (INTENTS.includes(c.intent)) prev.intent = c.intent;
+    if (FORM_GROUPS.includes(c.form_group)) prev.form = c.form_group;
+  }
+  const sg = groupForKey(cat, c.suggested_key);
+  if (sg) prev.suggested = sg;
+  return prev;
 }
 
 export async function answer(cat, store, req, { allowUnreviewed = false } = {}) {
@@ -320,13 +407,31 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
 
   if (!q && !chosenKey) return out('ask_medicine', { text: T.askMedicineNone() });
 
-  // 1. Emergency, on the raw words.
-  const emg = classifyEmergency(q);
+  // A copy with misspelt keywords fixed ("sucide", "side efects"). Every rule
+  // below runs on both copies; only the user's own words are ever matched
+  // to a medicine name.
+  const qc = correctSpelling(q, { isName: (t) => cat.index.has(t) });
+  const either = (fn, ...a) => fn(q, ...a) || (qc !== q ? fn(qc, ...a) : null);
+
+  // 1. Emergency, on the raw words and the corrected ones.
+  const emg = either(classifyEmergency);
   if (emg) return out('emergency', { refer_reason: emg, text: T.emergency(emg) });
 
   // 2. Out of scope.
-  const oos = classifyOutOfScope(q);
+  const oos = either(classifyOutOfScope);
   if (oos) return out('out_of_scope', { refer_reason: oos, text: T.outOfScope(oos) });
+
+  const prev = priorContext(cat, req, history);
+
+  // "Did you mean paracetamol?" -> "yes".
+  if (!chosenKey && prev.suggested && AFFIRM.test(q)) {
+    return answer(cat, store, {
+      ...req, question: '', medicine_key: cat.meds.get(prev.suggested[0]).key,
+      intent: chosenIntent || prev.intent || undefined, context: null,
+      history: history.slice(0, -1),
+    }, { allowUnreviewed });
+  }
+  if (!chosenKey && prev.suggested && DENY.test(q)) return out('ask_medicine', { text: T.askMedicineNone() });
 
   // 3. Names in this question.
   let found = findNames(cat, q);
@@ -336,10 +441,16 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
   };
   let resolved = distinctExact();
   const exactGroups = resolved.filter((r) => r.kind === 'one').map((r) => r.group.join(','));
-  const medicineCount = new Set(exactGroups).size + resolved.filter((r) => r.kind === 'choose').length;
+  const namedCount = new Set(exactGroups).size + resolved.filter((r) => r.kind === 'choose').length;
+  // "can I take it with ibuprofen?" after asking about paracetamol is about two
+  // medicines; "can I take it with food?" is about one.
+  const namesHere = found.exact.length || found.fuzzy.length;
+  const carriedToo = prev.group && (!namesHere ||
+    (PRONOUN.test(q) && !resolved.some((r) => r.kind === 'one' && sameGroup(r.group, prev.group))));
+  const medicineCount = namedCount + (carriedToo ? 1 : 0);
 
-  // 4. Refer (needs to know how many medicines were named).
-  const ref = classifyRefer(q, { medicineCount });
+  // 4. Refer (needs to know how many medicines are in play).
+  const ref = either(classifyRefer, { medicineCount });
   if (ref) {
     const g = resolved.find((r) => r.kind === 'one');
     return out('refer', {
@@ -353,7 +464,7 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
   if (chosenKey && cat.keyToId.has(chosenKey)) {
     const r = resolveIds(cat, [cat.keyToId.get(chosenKey)]);
     group = r.kind === 'one' ? r.group : [cat.keyToId.get(chosenKey)];
-  } else if (medicineCount >= 2) {
+  } else if (namedCount >= 2) {
     const ids = [...new Set(resolved.flatMap((r) => (r.kind === 'one' ? r.group : r.ids)))];
     return out('ask_medicine', { text: T.askMedicineChoose(ids.map((id) => cat.meds.get(id).generic_name)), options: ids.map((id) => ({ medicine_key: cat.meds.get(id).key, label: cat.meds.get(id).generic_name })) });
   } else if (found.exact.length) {
@@ -377,7 +488,7 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
     }
     // A stated form can settle it: of diclofenac sodium and potassium, only one
     // comes as a suppository.
-    const sf = chosenForm || detectForm(q);
+    const sf = chosenForm || detectForm(qc) || detectForm(q);
     if (r.kind === 'choose' && sf) {
       const withForm = r.ids.filter((id) => (cat.slotsByMed.get(id) || []).some((x) => x.form_group === sf));
       if (withForm.length === 1) r = { kind: 'one', group: withForm };
@@ -395,27 +506,22 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
     const typed = [...tokens][0];
     const confusable = r.kind === 'one' && r.group.some((id) => [...(cat.confusable.get(id) || [])].some((pid) =>
       (cat.keysByMed.get(pid) || []).some((k) => !k.includes(' ') && damerau(typed, k, best + 1) <= best + 1)));
-    if (r.kind === 'one' && tokens.size === 1 && !confusable && best <= 2) {
+    const sure = found.fuzzy.every((f) => f.sure);
+    if (r.kind === 'one' && tokens.size === 1 && !confusable && sure && best <= 2) {
       group = r.group;
       brandKeys = found.fuzzy.filter((f) => f.kinds.includes('brand')).map((f) => f.key);
     } else {
       const opts = r.kind === 'one' ? r.group.slice(0, 1) : (r.ids || ids).slice(0, 5);
+      const ask = (chosenIntent || detectIntent(qc) || detectIntent(q));
       return out('ask_medicine', {
         text: opts.length === 1 ? T.askMedicineConfirm(cat.meds.get(opts[0]).generic_name) : T.askMedicineChoose(opts.map((id) => cat.meds.get(id).generic_name)),
-        options: opts.map((id) => ({ medicine_key: cat.meds.get(id).key, label: cat.meds.get(id).generic_name })),
+        options: opts.map((id) => ({ medicine_key: cat.meds.get(id).key, label: cat.meds.get(id).generic_name, ...(ask ? { intent: ask } : {}) })),
+        suggested_key: opts.length === 1 ? cat.meds.get(opts[0]).key : null,
       });
     }
   } else {
     // Nothing named here: carry the medicine over from the conversation.
-    for (const h of [...history].reverse()) {
-      if (h?.role !== 'user' || !h.text) continue;
-      const f = findNames(cat, String(h.text).slice(0, MAX_Q));
-      if (f.exact.length) {
-        const r = resolveIds(cat, f.exact[0].ids);
-        if (r.kind === 'one') { group = r.group; brandKeys = f.exact.filter((e) => e.kinds.includes('brand')).map((e) => e.key); }
-        break;
-      }
-    }
+    if (prev.group) { group = prev.group; brandKeys = prev.brandKeys; }
     if (!group) {
       // A word that looks like a name we don't know ("Lipitor", "Ozempic"):
       // say we don't recognise it, rather than "which medicine?".
@@ -428,8 +534,19 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
   const name = medName(cat, group);
   const keyOf = (id) => cat.meds.get(id).key;
 
-  // 6. Intent.
-  const intent = chosenIntent || detectIntent(q);
+  const sameAsBefore = sameGroup(group, prev.group);
+  const statedFormHere = chosenForm || detectForm(qc) || detectForm(q);
+
+  // 6. Intent. A follow-up ("what about the liquid?", "and for ibuprofen?")
+  //    keeps the question type from before.
+  let intent = chosenIntent || detectIntent(qc) || detectIntent(q);
+  if (!intent && prev.intent && !chosenKey) {
+    // A reply to "which medicine?" that is just the name ("prednisone").
+    const justAName = !prev.group && normalize(q).split(' ').filter((t) => !STOP.has(t)).length <= 3 &&
+      (found.exact.length > 0 || found.fuzzy.length > 0);
+    const followUp = FOLLOW_UP.test(q) || (sameAsBefore && !!statedFormHere) || justAName;
+    if (followUp) intent = prev.intent;
+  }
   if (!intent) {
     return out('ask_intent', {
       medicine_key: keyOf(group[0]), text: T.askIntent(name),
@@ -440,7 +557,11 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
   // 7. Form.
   const slots = slotsFor(cat, group, intent);
   const allForms = [...new Set(slots.map((s) => s.form_group))];
-  const statedForm = chosenForm || detectForm(q);
+  // A form carries over only for the same medicine, and only if this question
+  // doesn't name a brand of its own.
+  const carriedForm = !statedFormHere && sameAsBefore && !found.exact.some((e) => e.kinds.includes('brand')) &&
+    prev.form && allForms.includes(prev.form) ? prev.form : null;
+  const statedForm = statedFormHere || carriedForm;
   const bForms = brandForms(cat, group, brandKeys);
   const brandForm = bForms.size === 1 ? [...bForms][0] : null;
 

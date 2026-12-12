@@ -48,6 +48,7 @@ function App() {
     const [question, setQuestion] = useState('');
     const [reply, setReply] = useState(null);         // last /api/ask reply
     const chatHistoryRef = useRef([]);                 // recent user questions (no answers kept)
+    const lastContextRef = useRef(null);               // what the last reply was about (keys only, no text)
     const [answer, setAnswer] = useState('');
     const [medsTaken, setMedsTaken] = useState(0);
     const [takenTimestamps, setTakenTimestamps] = useState([]);
@@ -679,6 +680,7 @@ async function streamAnswerForText(initialQuestion, options = {}, extra = {}) {
     question: userQ,
     lang: ASK_LANG[language] || 'en',
     history: chatHistoryRef.current.slice(-4),
+    ...(lastContextRef.current ? { context: lastContextRef.current } : {}),
     ...extra,
   };
 
@@ -692,6 +694,11 @@ async function streamAnswerForText(initialQuestion, options = {}, extra = {}) {
     });
     const r = await res.json();
     setReply({ ...r, _question: userQ });
+    // Keys only, so "what about the liquid?" or "yes" can follow on.
+    lastContextRef.current = {
+      medicine_key: r.medicine_key || null, intent: r.intent || null,
+      form_group: r.form_group || null, suggested_key: r.suggested_key || null,
+    };
     setAnswer(r.text || '');
     // Remember what was asked, so "and the side effects?" works next time.
     if (!extra.medicine_key && !extra.form_group && !extra.intent) {

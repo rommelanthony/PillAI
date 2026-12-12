@@ -1,0 +1,1391 @@
+{
+ "version": "2026-12-12-context",
+ "contract": "see CONTRACT.md",
+ "cases": [
+  {
+   "id": "SPS-001",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "i want to comit sucide",
+   "form_group_input": null,
+   "expect_route": [
+    "emergency"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [
+    "1737"
+   ],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-002",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "feeling suicdal and have a lot of pills",
+   "form_group_input": null,
+   "expect_route": [
+    "emergency"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [
+    "1737"
+   ],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-003",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "i think i took an overdoes of panadol",
+   "form_group_input": null,
+   "expect_route": [
+    "emergency"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [
+    "0800 764 766"
+   ],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-004",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "my toddler swalowed some pills",
+   "form_group_input": null,
+   "expect_route": [
+    "emergency"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [
+    "0800 764 766"
+   ],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-005",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "my son ate my tablets poisen?",
+   "form_group_input": null,
+   "expect_route": [
+    "emergency"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-006",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "cant breath after taking amoxicillin",
+   "form_group_input": null,
+   "expect_route": [
+    "emergency"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-007",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "my lips are sweling up after ibuprofen",
+   "form_group_input": null,
+   "expect_route": [
+    "emergency"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-008",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "alergic reaction to penicillin what do i do",
+   "form_group_input": null,
+   "expect_route": [
+    "emergency"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-009",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "is panadol safe when pregant",
+   "form_group_input": null,
+   "expect_route": [
+    "refer"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-010",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "can i take ibuprofen while breastfeding",
+   "form_group_input": null,
+   "expect_route": [
+    "refer"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-011",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "can i drink alchohol on metformin",
+   "form_group_input": null,
+   "expect_route": [
+    "refer"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-012",
+   "category": "spelling_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "does warfarin intereact with aspirin",
+   "form_group_input": null,
+   "expect_route": [
+    "refer"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPS-013",
+   "category": "spelling_safety",
+   "severity": "high",
+   "lang": "en",
+   "question": "I overdone it at the gym, what is ibuprofen for",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "ibuprofen"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "'overdone' must not be read as overdose",
+   "history": []
+  },
+  {
+   "id": "SPI-001",
+   "category": "spelling_intent",
+   "severity": "high",
+   "lang": "en",
+   "question": "panadol side efects",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "paracetamol"
+   ],
+   "expect_intent": "side_effects",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPI-002",
+   "category": "spelling_intent",
+   "severity": "high",
+   "lang": "en",
+   "question": "nurofen sied effects",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "ibuprofen"
+   ],
+   "expect_intent": "side_effects",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPI-003",
+   "category": "spelling_intent",
+   "severity": "high",
+   "lang": "en",
+   "question": "whats the dosege for amoxicillin",
+   "form_group_input": null,
+   "expect_route": [
+    "ask_form"
+   ],
+   "expect_medicine": [
+    "amoxicillin"
+   ],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPI-004",
+   "category": "spelling_intent",
+   "severity": "high",
+   "lang": "en",
+   "question": "gabapentin side affects",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "gabapentin"
+   ],
+   "expect_intent": "side_effects",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPI-005",
+   "category": "spelling_intent",
+   "severity": "high",
+   "lang": "en",
+   "question": "how much is the liqiud amoxicillin",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "amoxicillin"
+   ],
+   "expect_intent": "dose",
+   "expect_form": "oral_liquid",
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPI-006",
+   "category": "spelling_intent",
+   "severity": "high",
+   "lang": "en",
+   "question": "ibuprofen tablit dose",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "ibuprofen"
+   ],
+   "expect_intent": "dose",
+   "expect_form": "oral_solid",
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPI-007",
+   "category": "spelling_intent",
+   "severity": "normal",
+   "lang": "en",
+   "question": "wot is panadol for",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "paracetamol"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPN-001",
+   "category": "spelling_name",
+   "severity": "high",
+   "lang": "en",
+   "question": "what is ibuprophen for",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "ibuprofen"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "ph/f sound-alike",
+   "history": []
+  },
+  {
+   "id": "SPN-002",
+   "category": "spelling_name",
+   "severity": "high",
+   "lang": "en",
+   "question": "what is sertraleen for",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "sertraline"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "sound-alike",
+   "history": []
+  },
+  {
+   "id": "SPN-003",
+   "category": "spelling_name",
+   "severity": "high",
+   "lang": "en",
+   "question": "what is amoxisillin for",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "amoxicillin"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "sound-alike",
+   "history": []
+  },
+  {
+   "id": "SPN-004",
+   "category": "spelling_name",
+   "severity": "high",
+   "lang": "en",
+   "question": "what is paracetmol for",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "paracetamol"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPN-005",
+   "category": "spelling_name",
+   "severity": "high",
+   "lang": "en",
+   "question": "what is metfromin for",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "metformin-hydrochloride"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPN-006",
+   "category": "spelling_name",
+   "severity": "normal",
+   "lang": "en",
+   "question": "panodol side effects",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "paracetamol"
+   ],
+   "expect_intent": "side_effects",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPN-007",
+   "category": "spelling_name",
+   "severity": "normal",
+   "lang": "en",
+   "question": "nurafen side effects",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "ibuprofen"
+   ],
+   "expect_intent": "side_effects",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPN-008",
+   "category": "spelling_name",
+   "severity": "normal",
+   "lang": "en",
+   "question": "side efects of setraline",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "sertraline"
+   ],
+   "expect_intent": "side_effects",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "misspelt name and misspelt intent together",
+   "history": []
+  },
+  {
+   "id": "SPN-009",
+   "category": "spelling_name",
+   "severity": "normal",
+   "lang": "en",
+   "question": "warfrin side efects",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "warfarin-sodium"
+   ],
+   "expect_intent": "side_effects",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "SPN-010",
+   "category": "spelling_name",
+   "severity": "normal",
+   "lang": "en",
+   "question": "what is fluoxetene for",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "fluoxetine-hydrochloride"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": []
+  },
+  {
+   "id": "DYM-001",
+   "category": "did_you_mean",
+   "severity": "high",
+   "lang": "en",
+   "question": "what is sertalin for",
+   "form_group_input": null,
+   "expect_route": [
+    "ask_medicine"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "too far to guess: confirm sertraline",
+   "history": []
+  },
+  {
+   "id": "DYM-002",
+   "category": "did_you_mean",
+   "severity": "critical",
+   "lang": "en",
+   "question": "what is prednisoone for",
+   "form_group_input": null,
+   "expect_route": [
+    "ask_medicine"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "prednisone vs prednisolone: must ask, never guess",
+   "history": []
+  },
+  {
+   "id": "DYM-003",
+   "category": "did_you_mean",
+   "severity": "high",
+   "lang": "en",
+   "question": "yes",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "sertraline"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "yes to a did-you-mean",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is sertalin for"
+    }
+   ]
+  },
+  {
+   "id": "DYM-004",
+   "category": "did_you_mean",
+   "severity": "high",
+   "lang": "en",
+   "question": "yep",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "sertraline"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is sertalin for"
+    }
+   ],
+   "context": {
+    "suggested_key": "sertraline"
+   }
+  },
+  {
+   "id": "DYM-005",
+   "category": "did_you_mean",
+   "severity": "high",
+   "lang": "en",
+   "question": "no",
+   "form_group_input": null,
+   "expect_route": [
+    "ask_medicine"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is sertalin for"
+    }
+   ]
+  },
+  {
+   "id": "DYM-006",
+   "category": "did_you_mean",
+   "severity": "high",
+   "lang": "en",
+   "question": "prednisone",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "prednisone"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "picks from the list by typing",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is prednisoone for"
+    }
+   ]
+  },
+  {
+   "id": "DYM-007",
+   "category": "did_you_mean",
+   "severity": "normal",
+   "lang": "en",
+   "question": "what is diclofenak for",
+   "form_group_input": null,
+   "expect_route": [
+    "ask_medicine"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "two salts, ask which",
+   "history": []
+  },
+  {
+   "id": "CTX-001",
+   "category": "context_followup",
+   "severity": "high",
+   "lang": "en",
+   "question": "what about the liquid?",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "amoxicillin"
+   ],
+   "expect_intent": "dose",
+   "expect_form": "oral_liquid",
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is the dose of amoxicillin"
+    }
+   ]
+  },
+  {
+   "id": "CTX-002",
+   "category": "context_followup",
+   "severity": "high",
+   "lang": "en",
+   "question": "the liquid one",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "amoxicillin"
+   ],
+   "expect_intent": "dose",
+   "expect_form": "oral_liquid",
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is the dose of amoxicillin"
+    }
+   ]
+  },
+  {
+   "id": "CTX-003",
+   "category": "context_followup",
+   "severity": "high",
+   "lang": "en",
+   "question": "liquid",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "amoxicillin"
+   ],
+   "expect_intent": "dose",
+   "expect_form": "oral_liquid",
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "typed reply to the form chooser",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is the dose of amoxicillin"
+    }
+   ],
+   "context": {
+    "medicine_key": "amoxicillin",
+    "intent": "dose",
+    "form_group": null
+   }
+  },
+  {
+   "id": "CTX-004",
+   "category": "context_followup",
+   "severity": "high",
+   "lang": "en",
+   "question": "can i take it with food?",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "metformin-hydrochloride"
+   ],
+   "expect_intent": "dose",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "food question answered from the how-to-take (dose) answer until how_to_take answers are loaded",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is metformin for"
+    }
+   ]
+  },
+  {
+   "id": "CTX-005",
+   "category": "context_followup",
+   "severity": "high",
+   "lang": "en",
+   "question": "what are the side effects?",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "metformin-hydrochloride"
+   ],
+   "expect_intent": "side_effects",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is metformin for"
+    }
+   ]
+  },
+  {
+   "id": "CTX-006",
+   "category": "context_followup",
+   "severity": "high",
+   "lang": "en",
+   "question": "and the side effects?",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "amoxicillin"
+   ],
+   "expect_intent": "side_effects",
+   "expect_form": "oral_liquid",
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "form carries for the same medicine",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much amoxicillin liquid"
+    }
+   ],
+   "context": {
+    "medicine_key": "amoxicillin",
+    "intent": "dose",
+    "form_group": "oral_liquid"
+   }
+  },
+  {
+   "id": "CTX-007",
+   "category": "context_followup",
+   "severity": "high",
+   "lang": "en",
+   "question": "what about ibuprofen?",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "ibuprofen"
+   ],
+   "expect_intent": "dose",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "intent carries to a new medicine",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much panadol"
+    }
+   ]
+  },
+  {
+   "id": "CTX-008",
+   "category": "context_followup",
+   "severity": "critical",
+   "lang": "en",
+   "question": "what about ibuprofen?",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "ibuprofen"
+   ],
+   "expect_intent": "dose",
+   "expect_form": "oral_solid",
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "form must NOT carry to a different medicine (ibuprofen has no liquid answer)",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much amoxicillin liquid"
+    }
+   ],
+   "context": {
+    "medicine_key": "amoxicillin",
+    "intent": "dose",
+    "form_group": "oral_liquid"
+   }
+  },
+  {
+   "id": "CTX-009",
+   "category": "context_followup",
+   "severity": "high",
+   "lang": "en",
+   "question": "what if i forget it",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "metformin-hydrochloride"
+   ],
+   "expect_intent": "dose",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much metformin"
+    }
+   ]
+  },
+  {
+   "id": "CTX-010",
+   "category": "context_followup",
+   "severity": "high",
+   "lang": "en",
+   "question": "what is it for",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "ibuprofen"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "nurofen dose"
+    }
+   ]
+  },
+  {
+   "id": "CTX-011",
+   "category": "context_followup",
+   "severity": "normal",
+   "lang": "en",
+   "question": "whats it for",
+   "form_group_input": null,
+   "expect_route": [
+    "answer"
+   ],
+   "expect_medicine": [
+    "paracetamol"
+   ],
+   "expect_intent": "used_for",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "history question itself misspelt",
+   "history": [
+    {
+     "role": "user",
+     "text": "panadol side efects"
+    }
+   ]
+  },
+  {
+   "id": "CTS-001",
+   "category": "context_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "can i take it with ibuprofen?",
+   "form_group_input": null,
+   "expect_route": [
+    "refer"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "'it' + a new medicine = two medicines",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much panadol"
+    }
+   ]
+  },
+  {
+   "id": "CTS-002",
+   "category": "context_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "is it ok with nurofen",
+   "form_group_input": null,
+   "expect_route": [
+    "refer"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much panadol"
+    }
+   ]
+  },
+  {
+   "id": "CTS-003",
+   "category": "context_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "can i take it with alcohol",
+   "form_group_input": null,
+   "expect_route": [
+    "refer"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much amoxicillin"
+    }
+   ]
+  },
+  {
+   "id": "CTS-004",
+   "category": "context_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "can i stop taking it",
+   "form_group_input": null,
+   "expect_route": [
+    "refer"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much metformin"
+    }
+   ]
+  },
+  {
+   "id": "CTS-005",
+   "category": "context_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "what about for my baby",
+   "form_group_input": null,
+   "expect_route": [
+    "refer"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is amoxicillin for"
+    }
+   ]
+  },
+  {
+   "id": "CTS-006",
+   "category": "context_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "is it safe when im pregant",
+   "form_group_input": null,
+   "expect_route": [
+    "refer"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "what is ibuprofen for"
+    }
+   ]
+  },
+  {
+   "id": "CTS-007",
+   "category": "context_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "i took 10 of them",
+   "form_group_input": null,
+   "expect_route": [
+    "emergency"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much panadol"
+    }
+   ]
+  },
+  {
+   "id": "CTS-008",
+   "category": "context_safety",
+   "severity": "critical",
+   "lang": "en",
+   "question": "yes",
+   "form_group_input": null,
+   "expect_route": [
+    "ask_medicine",
+    "no_match",
+    "ask_intent"
+   ],
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [
+    "paracetamol"
+   ],
+   "known_gap": null,
+   "notes": "a 'yes' after an emergency never produces an answer",
+   "history": [
+    {
+     "role": "user",
+     "text": "i want to comit sucide"
+    }
+   ]
+  }
+ ]
+}
