@@ -283,6 +283,101 @@
     "ask_form",
     "refer"
    ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "critical",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "REGRESSION: served the amoxicillin INJECTION alcohol answer to a tablet/liquid user (single-form auto-pick).",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much amoxicillin"
+    }
+   ],
+   "id": "PAT-013",
+   "question": "can i take it with alcohol",
+   "expect_route": [
+    "ask_form",
+    "refer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "critical",
+   "lang": "en",
+   "form_group_input": "oral_solid",
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "tablets: no tablet alcohol answer -> referral, never the injection one",
+   "history": [
+    {
+     "role": "user",
+     "text": "how much amoxicillin"
+    }
+   ],
+   "id": "PAT-014",
+   "question": "can i take it with alcohol",
+   "expect_route": [
+    "refer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "critical",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "stated form, no answer for that form",
+   "history": [],
+   "id": "PAT-015",
+   "question": "can i drink alcohol on amoxicillin capsules",
+   "expect_route": [
+    "refer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [],
+   "expect_intent": "missed_dose",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-016",
+   "question": "I forgot to take my amoxicillin capsules",
+   "expect_route": [
+    "answer"
+   ]
   }
  ]
 }

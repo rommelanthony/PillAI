@@ -209,3 +209,29 @@ test('brand change: reviewed Pharmac explainer, personal questions still refer',
   assert.equal(r.route, 'brand_switch'); assert.match(r.text, /same medicine, new box/); assert.match(r.text, /Pharmac/);
   assert.equal((await ask2('my panadol brand changed and I feel different, should I go back')).route, 'refer');
 });
+
+test('patient question never borrows another form\'s answer (amoxicillin alcohol from the injection leaflet)', async () => {
+  // Fixture: amoxicillin has tablet + liquid dose answers; add an alcohol
+  // answer for an injection only.
+  const raw3 = JSON.parse(JSON.stringify(raw2));
+  raw3.slots = raw3.slots.filter((s) => s.intent !== 'alcohol');
+  raw3.docs.push({ medicine_id: 5, source_url: U('amoxinj.pdf'), source_filename: 'amoxinj.pdf', form_group: 'injection' });
+  raw3.slots.push({ id: 70, medicine_id: 5, intent: 'alcohol', lang: 'en', form_group: 'injection', reviewed: true, is_stale: false, source_url: U('amoxinj.pdf') });
+  const cat3 = buildCatalog(raw3);
+  const st3 = { ...store2, async getAnswer(id) { return id === 70 ? { id, body: 'injection alcohol', reviewed_at: '2026-12-20', is_stale: false, lang: 'en' } : store2.getAnswer(id); } };
+  const a3 = (question, extra = {}) => answer(cat3, st3, { question, lang: 'en', ...extra });
+  const h = [{ role: 'user', text: 'how much amoxicillin' }];
+  let r = await a3('can i take it with alcohol', { history: h });
+  assert.notEqual(r.answer_id, 70); assert.ok(['ask_form', 'refer'].includes(r.route), r.route);
+  if (r.route === 'ask_form') assert.ok(r.options.some((o) => o.form_group === 'oral_solid'));
+  r = await a3('can i take it with alcohol', { history: h, form_group: 'oral_solid' });
+  assert.notEqual(r.answer_id, 70); assert.equal(r.route, 'refer');
+  r = await a3('can i drink alcohol on amoxicillin tablets');
+  assert.notEqual(r.answer_id, 70);
+  // the tablet form carried from the conversation is respected
+  r = await a3('can i take it with alcohol', { history: [{ role: 'user', text: 'how much amoxicillin tablets' }] });
+  assert.notEqual(r.answer_id, 70); assert.equal(r.route, 'refer');
+  // missed dose with no tablet missed-dose answer falls back to the TABLET dose answer
+  r = await a3('i forgot my amoxicillin tablets');
+  assert.equal(r.route, 'answer'); assert.equal(r.answer_id, 64);
+});

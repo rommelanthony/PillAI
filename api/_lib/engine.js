@@ -604,10 +604,12 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
     else if (!slots.length) return out('unavailable', { medicine_key: keyOf(group[0]), intent, text: T.unavailable(name, 'none') });
   }
   const allForms = [...new Set(slots.map((s) => s.form_group))];
+  const isPatient = PATIENT_INTENTS.includes(intent);
+  const medForms = new Set(group.flatMap((id) => (cat.slotsByMed.get(id) || []).map((s) => s.form_group)));
   // A form carries over only for the same medicine, and only if this question
   // doesn't name a brand of its own.
   const carriedForm = !statedFormHere && sameAsBefore && !found.exact.some((e) => e.kinds.includes('brand')) &&
-    prev.form && allForms.includes(prev.form) ? prev.form : null;
+    prev.form && (allForms.includes(prev.form) || (isPatient && medForms.has(prev.form))) ? prev.form : null;
   const statedForm = statedFormHere || carriedForm;
   const bForms = brandForms(cat, group, brandKeys);
   const brandForm = bForms.size === 1 ? [...bForms][0] : null;
@@ -621,7 +623,11 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
   let form = null;
   if (statedForm) form = statedForm;
   else if (brandForm) form = brandForm;
-  else if (allForms.length === 1) form = allForms[0];
+  // A patient-question answer exists for only some forms of many medicines
+  // (amoxicillin: alcohol answer from the injection leaflet only). Never let
+  // "only one form has an answer" pick the form for someone holding another:
+  // auto-pick only when the medicine itself comes in that one form.
+  else if (allForms.length === 1 && !(isPatient && [...medForms].some((f) => f !== allForms[0]))) form = allForms[0];
   else if (intent === 'used_for') {
     // What a medicine is for does not depend on its form: show any live one.
     const order = ['oral_solid', 'oral_liquid', 'inhaled', 'topical', 'eye_ear', 'nasal', 'injection'];
@@ -634,13 +640,27 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
     return out('unavailable', { medicine_key: groupKey, intent, text: T.unavailable(name, 'none') });
   }
   if (!form) {
-    const forms = allForms.sort((a, b) => FORM_GROUPS.indexOf(a) - FORM_GROUPS.indexOf(b));
+    // For a patient question, ask about every form the medicine comes in, not
+    // just the forms that happen to have this answer.
+    const forms = [...(isPatient ? medForms : allForms)].sort((a, b) => FORM_GROUPS.indexOf(a) - FORM_GROUPS.indexOf(b));
     return out('ask_form', {
       medicine_key: groupKey, intent, text: T.askForm(name, forms),
       options: forms.map((f) => ({ form_group: f, intent, medicine_key: groupKey })),
     });
   }
-  if (!allForms.includes(form)) {
+  if (isPatient && !allForms.includes(form)) {
+    // No answer of this type for the form they have: the core answer that
+    // covers it for THAT form, or the referral, or "not available". Never
+    // another form's answer.
+    if (FALLBACK[intent]) {
+      intent = FALLBACK[intent]; slots = slotsFor(cat, group, intent);
+      if (!slots.some((x) => x.form_group === form)) {
+        return out('unavailable', { medicine_key: groupKey, intent, form_group: form, text: T.unavailable(name, 'form') });
+      }
+    } else if (deferredRefer) return referNow(deferredRefer);
+    else return out('unavailable', { medicine_key: groupKey, intent, form_group: form, text: T.unavailable(name, 'form') });
+  }
+  if (!slots.some((x) => x.form_group === form)) {
     return out('unavailable', { medicine_key: groupKey, intent, form_group: form, text: T.unavailable(name, 'form') });
   }
 
