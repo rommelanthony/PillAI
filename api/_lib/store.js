@@ -63,6 +63,13 @@ export function restStore({ url, key }) {
       const rows = r.ok ? await r.json() : [];
       return rows.find((b) => b.reviewed_at || allowUnreviewed) || null;
     },
+    // Learn quiz. RLS returns only questions a pharmacist approved that are not stale.
+    async getQuizQuestions(ids) {
+      const list = ids.map(Number).join(',');
+      const r = await fetch(`${base}/quiz_questions?medicine_id=in.(${list})&select=id,question,choices,correct_index,explanation,source_url,reviewed_at,is_stale&order=id`, { headers });
+      if (!r.ok) throw new Error(`Supabase quiz_questions: HTTP ${r.status}`);
+      return r.json();
+    },
     async logQuestion(entry) {
       // Only the shape of the query: never the text, never a user id.
       await fetch(`${base}/question_log`, {

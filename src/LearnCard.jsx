@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from "react";
    localStorage key "xp" while the Earn tab read "pillai:xp" via lib/storage,
    so every point earned in the quiz was invisible. */
 import { recordEvent } from "./gamification/actions.js";
+import { apiUrl } from "./apiBase.js";
 
 // Goes through recordEvent so the quiz badges see the count too.
 function addQuizXP() {
@@ -15,42 +16,17 @@ function addQuizXP() {
   return newXP;
 }
 
-// Accept "A/B/C/D" or full text (with/without "A. " prefix) and return index 0..3
-function findCorrectIndex(mcq) {
-  const choices = mcq?.choices || [];
-  const ansRaw = String(mcq?.answer ?? "").trim();
-  if (!choices.length || !ansRaw) return 0;
-
-  // 1) exact text match
-  let idx = choices.findIndex((c) => c.trim().toLowerCase() === ansRaw.toLowerCase());
-  if (idx >= 0) return idx;
-
-  // 2) letter match: A/B/C/D (with optional punctuation)
-  const first = ansRaw[0]?.toUpperCase();
-  const letterIdx = "ABCD".indexOf(first);
-  if (letterIdx >= 0) return letterIdx;
-
-  // 3) strip leading "A. ", "B)", etc. from both sides and compare
-  const norm = (s) => String(s).replace(/^[A-D][.)-]?\s*/i, "").trim().toLowerCase();
-  const normAns = norm(ansRaw);
-  idx = choices.findIndex((c) => norm(c) === normAns);
-  if (idx >= 0) return idx;
-
-  // 4) last-resort fuzzy contains
-  idx = choices.findIndex((c) => {
-    const nc = norm(c);
-    return nc.includes(normAns) || normAns.includes(nc);
-  });
-  return idx >= 0 ? idx : 0;
-}
+// Question ids already shown this session, so "Next question" moves on.
+const seenIds = [];
 
 /* ---------- Component ---------- */
 export function LearnCard({ hasReminder, reminderDrug, setActiveTab }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // one MCQ from /api/generateQuestion
-  const [mcq, setMcq] = useState(null);     // { question, choices[], answer }
+  // one pharmacist-checked MCQ from /api/quiz
+  const [mcq, setMcq] = useState(null);     // { id, question, choices[4], correct_index, explanation, source_url }
+  const [notice, setNotice] = useState(""); // e.g. no checked questions for this medicine yet
   const [picked, setPicked] = useState(null); // selected index
   const [checked, setChecked] = useState(false);
   const [wasCorrect, setWasCorrect] = useState(false);
@@ -65,22 +41,27 @@ export function LearnCard({ hasReminder, reminderDrug, setActiveTab }) {
 
     setLoading(true);
     setError("");
+    setNotice("");
     setMcq(null);
     setPicked(null);
     setChecked(false);
     setWasCorrect(false);
 
     try {
-      const res = await fetch("/api/generateQuestion", {
+      const res = await fetch(apiUrl("/api/quiz"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ medicine: reminderDrug || "medicine" }),
+        body: JSON.stringify({ medicine: reminderDrug || "", seen: seenIds }),
       });
       const data = await res.json();
-      if (!res.ok || !data?.question || !Array.isArray(data?.choices)) {
-        throw new Error(data?.error || "Quiz API failed");
+      if (data?.status === "ok" && Array.isArray(data.choices) && data.choices.length === 4) {
+        if (!seenIds.includes(data.id)) seenIds.push(data.id);
+        setMcq(data);
+      } else if (data?.status === "none" || data?.status === "unknown") {
+        setNotice(data.message);
+      } else {
+        throw new Error(data?.message || "The quiz is not available right now.");
       }
-      setMcq(data);
     } catch (e) {
       console.error(e);
       setError(String(e.message || e));
@@ -91,7 +72,7 @@ export function LearnCard({ hasReminder, reminderDrug, setActiveTab }) {
 
 function checkAnswer() {
   if (!mcq || picked == null) return;
-  const correctIndex = findCorrectIndex(mcq);
+  const correctIndex = mcq.correct_index;
   const isRight = picked === correctIndex;
   setWasCorrect(isRight);
   setChecked(true);
@@ -135,7 +116,7 @@ function checkAnswer() {
       </ul>
 
       {/* --- MCQ area --- */}
-      {hasReminder && !mcq && !loading && !error && (
+      {hasReminder && !mcq && !loading && !error && !notice && (
         <div style={{ marginTop: 16 }}>
           <button className="send-button" onClick={fetchOneQuestion}>
             ▶️ Get a question about {friendlyDrug}
@@ -143,7 +124,8 @@ function checkAnswer() {
         </div>
       )}
 
-      {loading && <p style={{ marginTop: 16 }}>Building a question…</p>}
+      {loading && <p style={{ marginTop: 16 }}>Finding a question…</p>}
+      {notice && <p style={{ marginTop: 16 }}>{notice}</p>}
       {error && <p style={{ color: "crimson" }}>⚠️ {error}</p>}
 
       {mcq && (
@@ -184,8 +166,14 @@ function checkAnswer() {
                 }}
               >
                 {wasCorrect
-  ? "✅ Correct! +1 XP"
-  : `❌ Not quite. Correct answer: ${mcq.choices[findCorrectIndex(mcq)] ?? mcq.answer}`}
+                  ? "✅ Correct! +1 XP"
+                  : `❌ Not quite. Correct answer: ${mcq.choices[mcq.correct_index]}`}
+                {mcq.explanation && <div style={{ marginTop: 6 }}>{mcq.explanation}</div>}
+                {mcq.source_url && (
+                  <div style={{ marginTop: 6, fontSize: "0.85em" }}>
+                    From the <a href={mcq.source_url} target="_blank" rel="noreferrer">Medsafe leaflet</a>, checked by our pharmacist.
+                  </div>
+                )}
               </div>
               <button className="send-button" onClick={nextQuestion}>
                 Next question
