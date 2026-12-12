@@ -414,3 +414,46 @@ export const T = {
     return 'This answer is in English. Checked translations aren’t available yet.';
   },
 };
+
+// ---------------------------------------------------------------------------
+// Patient questions (12 Dec 2026). Seven answer types pulled from the leaflet:
+// missed dose, how to take it, the first week, alcohol, driving, stopping
+// safely, storage and travel. Checked before the three core intents; the
+// engine falls back (missed dose / how to take -> dose) or refers when a
+// medicine has no live answer of the new type.
+// ---------------------------------------------------------------------------
+export const PATIENT_INTENTS = ['missed_dose', 'how_to_take', 'first_week', 'alcohol', 'driving', 'stopping', 'storage_travel'];
+
+// Information questions about stopping ("how do I stop X safely?"), as
+// opposed to a personal decision ("can I stop my sertraline?"), which stays a referral.
+export const STOP_INFO = /\bhow (do|should|can|would) (i|you|people|someone) (safely )?(stop|come off|quit)\b|\b(stop|stopping|come off|coming off)\b.{0,30}\bsafely\b|\bwhat happens if (i|you|someone|people) (suddenly )?(stop|miss|quit)\b|\b(can|should) (you|people|someone) stop\b.{0,40}\bsuddenly\b|\bis it (safe|ok|okay|dangerous) to stop\b.{0,30}\bsuddenly\b/i;
+const ALCOHOL = /\balcohol\w*|\b(beer|beers|wine|booze|spirits|vodka|whisk(e)?y|liquor|drunk|a drink|drinks|drinking|have a drink)\b/i;
+const MISSED = /\bmiss(ed|ing)? (a |my |the |one |two |\d+ )?(dose|doses|tablet|pill|day|days)\b|\bmissed\b|\bforg[eo]t\b|\bforgotten\b|\bskipped (a |my )?(dose|tablet|pill)\b|\bdidn'?t take (it|my|the)\b/i;
+const DRIVING = /\bdriv(e|ing|er)\b|\bmachine(ry|s)\b|\boperat(e|ing) (machinery|machines|equipment|a forklift)\b|\bride (a |my )?(bike|motorbike|scooter)\b/i;
+const STORAGE = /\bstor(e|ed|age|ing)\b|\bfridge\b|\brefrigerat\w*|\bfreez\w*|\bkeep (it|them|this|my \w+) (cold|cool|in|out)\b|\btravel\w*\b|\bholiday\b|\bflight\b|\bplane\b|\bcarry[- ]on\b|\babroad\b|\boverseas\b|\bin the car\b|\bhot car\b|\btemperature\b|\bexpir\w* (after|once) open\w*\b|\bafter opening\b/i;
+const FIRST_WEEK = /\bfirst (week|weeks|few days|days|dose|month)\b|\bjust (started|starting|been started|begun)\b|\b(newly|recently) (started|prescribed)\b|\bwhat (to|should i|can i|will i) expect\b|\bhow (long|soon)\b.{0,40}\b(to work|start working|work|take effect|kick in)\b|\bkick in\b|\bwhen (will|does|do|should) (it|this|they|\w+) (start to |start |begin to )?work\b|\bstart(s)? working\b/i;
+const HOW_TO_TAKE = /\b(with|without) (food|meals?|milk|water)\b|\bempty stomach\b|\b(before|after|with|during) (meals?|food|eating|breakfast|lunch|dinner|tea|bed|bedtime)\b|\bwhat time( of day)?\b|\bmorning or (night|evening)\b|\b(swallow|crush|chew)\w* (it|them|whole)\b|\bswallow whole\b/i;
+const AMOUNT = /\bhow (much|many)\b|\bdos(e|age|es)\b|\bmg\b|\bmax(imum)?\b|\btimes a day\b|\bhow often\b/i;
+
+export function detectPatientIntent(q) {
+  if (MISSED.test(q)) return 'missed_dose';
+  if (STOP_INFO.test(q)) return 'stopping';
+  if (ALCOHOL.test(q)) return 'alcohol';
+  if (DRIVING.test(q)) return 'driving';
+  if (STORAGE.test(q)) return 'storage_travel';
+  if (FIRST_WEEK.test(q)) return 'first_week';
+  if (HOW_TO_TAKE.test(q) && !AMOUNT.test(q) && !/\bside[\s-]?effects?\b/i.test(q)) return 'how_to_take';
+  return null;
+}
+export { ALCOHOL };
+
+// "Why do my tablets look different?" / "my X brand changed" - informational
+// brand-change questions, served from a reviewed Pharmac-based explainer when
+// one exists. "Should I go back / swap / I feel different" stays a referral.
+export const BRAND_INFO = /\b(brand|box|pack|packet|packaging|bottle|tablets?|pills?|capsules?)\b.{0,20}\b(changed|is changing|has changed|changing|look(s|ing)? different|new|different colou?r|different shape)\b|\bnew (brand|box|pack|packet|packaging|tablets?|pills?)\b|\bbrand change\b|\bwhy (does|do|is|are|did) my\b.{0,40}\b(look|change|different)/i;
+export const BRAND_PERSONAL = /\bshould i\b|\bgo back\b|\bswap\b|\bswitch\b|\bfeel (different|worse|unwell|sick)\b|\bfeeling (different|worse)\b|\bbetter\b|\bside[\s-]?effects?\b|\bwhich\b/i;
+
+export const PATIENT_LABELS = {
+  missed_dose: 'If you miss a dose', how_to_take: 'How to take it', first_week: 'When you start',
+  alcohol: 'Alcohol', driving: 'Driving and machines', stopping: 'Stopping safely', storage_travel: 'Storage and travel',
+};

@@ -53,6 +53,19 @@ const store = {
     if (!allowUnreviewed && (!row.reviewed_at || row.is_stale)) return null; // mimic RLS
     return row;
   },
+  async getExtras(ids) {
+    const r = await pool.query(`select distinct on (url) url, title, label, reviewed_at from secondary_links
+                                where medicine_id = any($1) order by url`, [ids]);
+    const healthify = r.rows.filter((l) => l.reviewed_at || allowUnreviewed)
+      .map((l) => ({ url: l.url, title: l.title, label: l.label, draft: !l.reviewed_at }));
+    return { healthify, brand_switch: await this.getBrandSwitch(ids) };
+  },
+  async getBrandSwitch(ids) {
+    const r = await pool.query(`select old_brand, new_brand, product, change_window, explainer, notice_url,
+                                       notice_title, notice_fetched_at, reviewed_at
+                                from brand_switches where medicine_id = any($1) order by notice_fetched_at desc`, [ids]);
+    return r.rows.find((b) => b.reviewed_at || allowUnreviewed) || null;
+  },
 };
 
 const cat = buildCatalog(await store.loadCatalog());

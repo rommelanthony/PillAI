@@ -155,3 +155,57 @@ test('"it" plus another medicine is an interaction question', async () => {
   assert.equal((await ask('can i take it with amoxicillin?', { history: h })).route, 'refer');
   assert.equal((await ask('can i take it with food?', { history: h })).route, 'answer');
 });
+
+// ---------------------------------------------------------------------------
+// Patient questions, Healthify links and brand-change explainers (12 Dec 2026)
+// ---------------------------------------------------------------------------
+const raw2 = JSON.parse(JSON.stringify(raw));
+raw2.slots.push(
+  { id: 60, medicine_id: 5, intent: 'alcohol', lang: 'en', form_group: 'oral_solid', reviewed: true, is_stale: false, source_url: U('amoxtab.pdf') },
+  { id: 61, medicine_id: 5, intent: 'how_to_take', lang: 'en', form_group: 'oral_solid', reviewed: true, is_stale: false, source_url: U('amoxtab.pdf') },
+  { id: 62, medicine_id: 5, intent: 'stopping', lang: 'en', form_group: 'oral_solid', reviewed: true, is_stale: false, source_url: U('amoxtab.pdf') },
+  { id: 63, medicine_id: 5, intent: 'driving', lang: 'en', form_group: 'oral_solid', reviewed: false, is_stale: false, source_url: U('amoxtab.pdf') },
+  { id: 64, medicine_id: 5, intent: 'missed_dose', lang: 'en', form_group: 'oral_solid', reviewed: true, is_stale: false, source_url: U('amoxtab.pdf') },
+);
+const bodies2 = { ...bodies, 60: 'Key points: no alcohol rule.', 61: 'Key points: take with food.', 62: 'Key points: finish the course.', 64: 'Key points: take it when you remember.' };
+const reviewed2 = new Set([...reviewed, 60, 61, 62, 64]);
+const store2 = {
+  async getAnswer(id) { return reviewed2.has(id) ? { id, body: bodies2[id], reviewed_at: '2026-12-20', is_stale: false, lang: 'en' } : null; },
+  async getExtras(ids) { return { healthify: ids.includes(5) ? [{ url: 'https://healthify.nz/medicines-a-z/a/amoxicillin', title: 'Amoxicillin', label: 'Extra tips from Healthify (not part of the Medsafe leaflet)', draft: false }] : [], brand_switch: null }; },
+  async getBrandSwitch(ids) { return ids.includes(1) ? { explainer: 'Key points: same medicine, new box.', notice_url: 'https://www.pharmac.govt.nz/x', notice_title: 'Paracetamol: brand change', notice_fetched_at: '2026-12-12', reviewed_at: '2026-12-20' } : null; },
+};
+const cat2 = buildCatalog(raw2);
+const ask2 = (question, extra = {}) => answer(cat2, store2, { question, lang: 'en', ...extra });
+
+test('patient questions get their own leaflet answer', async () => {
+  const cases = [['can I drink alcohol on amoxicillin', 'alcohol', 60], ['should I take amoxicillin with food', 'how_to_take', 61],
+    ['how do I stop amoxicillin safely', 'stopping', 62], ['I forgot my amoxicillin', 'missed_dose', 64]];
+  for (const [q, intent, id] of cases) {
+    const r = await ask2(q, { form_group: 'oral_solid' });
+    assert.equal(r.route, 'answer', q); assert.equal(r.intent, intent, q); assert.equal(r.answer_id, id, q);
+  }
+});
+
+test('answers carry Healthify as a labelled extra, never in the text', async () => {
+  const r = await ask2('should I take amoxicillin with food', { form_group: 'oral_solid' });
+  assert.equal(r.extras.healthify.length, 1);
+  assert.match(r.extras.healthify[0].label, /not part of the Medsafe leaflet/);
+  assert.doesNotMatch(r.text, /healthify/i);
+});
+
+test('no live patient answer: fall back, refer or say so - never another medicine', async () => {
+  assert.equal((await ask2('I forgot my panadol')).intent, 'dose');                       // missed dose -> dose answer
+  assert.equal((await ask2('can I drink alcohol with panadol')).route, 'refer');           // alcohol -> referral as before
+  assert.equal((await ask2('can I drive on amoxicillin', { form_group: 'oral_solid' })).route, 'unavailable'); // unreviewed
+  assert.equal((await ask2('can I stop taking my amoxicillin now I feel better')).route, 'refer'); // personal stays refer
+});
+
+test('alcohol plus a second substance is still an interaction referral', async () => {
+  assert.equal((await ask2('can I have alcohol and cannabis on amoxicillin')).route, 'refer');
+});
+
+test('brand change: reviewed Pharmac explainer, personal questions still refer', async () => {
+  const r = await ask2('why do my panadol tablets look different');
+  assert.equal(r.route, 'brand_switch'); assert.match(r.text, /same medicine, new box/); assert.match(r.text, /Pharmac/);
+  assert.equal((await ask2('my panadol brand changed and I feel different, should I go back')).route, 'refer');
+});

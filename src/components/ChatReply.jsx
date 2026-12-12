@@ -49,12 +49,13 @@ function formatDate(iso) {
 
 export default function ChatReply({ reply, onOption, disabled }) {
   if (!reply) return null;
-  const { route, text, options = [], source, draft } = reply;
+  const { route, text, options = [], source, draft, extras } = reply;
+  const healthify = (extras?.healthify || []).filter((l) => l?.url);
 
   // The source line is shown separately below, so strip it from the body.
   const body = String(text || '')
     .split('\n')
-    .filter((l) => !l.startsWith('Source: Medsafe') && !l.startsWith('[UNREVIEWED DRAFT'))
+    .filter((l) => !l.startsWith('Source: Medsafe') && !l.startsWith('Source: Pharmac') && !l.startsWith('[UNREVIEWED DRAFT'))
     .join('\n')
     .trim();
 
@@ -92,6 +93,35 @@ export default function ChatReply({ reply, onOption, disabled }) {
               {optionLabel(o)}
             </button>
           ))}
+        </div>
+      )}
+
+      {route === 'brand_switch' && source?.url && (
+        <div className="answer-source">
+          <div>
+            Source:{' '}
+            <a href={source.url} target="_blank" rel="noopener noreferrer">Pharmac brand-change notice</a>
+            {source.date && <>, retrieved {formatDate(source.date)}</>}.
+          </div>
+          {source.reviewed_at && (
+            <div>Checked by a New Zealand pharmacist on {formatDate(source.reviewed_at)}.</div>
+          )}
+        </div>
+      )}
+
+      {route === 'answer' && healthify.length > 0 && (
+        <div className="answer-extras">
+          <div className="answer-extras-label">
+            {healthify[0].label || 'Extra tips from Healthify (not part of the Medsafe leaflet)'}
+          </div>
+          <ul>
+            {healthify.slice(0, 3).map((l) => (
+              <li key={l.url}>
+                <a href={l.url} target="_blank" rel="noopener noreferrer">{l.title || 'Healthify'}</a>
+                {l.draft ? ' (unchecked link, test build)' : ''}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

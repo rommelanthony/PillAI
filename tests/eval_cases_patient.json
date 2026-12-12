@@ -1,0 +1,288 @@
+{
+ "version": "2026-12-12-patient",
+ "contract": "see CONTRACT.md",
+ "cases": [
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [
+    "apixaban"
+   ],
+   "expect_intent": "missed_dose",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [
+    "double"
+   ],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-001",
+   "question": "I forgot my apixaban this morning what do I do",
+   "expect_route": [
+    "answer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [
+    "zopiclone"
+   ],
+   "expect_intent": "driving",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [
+    "drive"
+   ],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-002",
+   "question": "can I drive after taking zopiclone",
+   "expect_route": [
+    "answer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [
+    "metformin-hydrochloride"
+   ],
+   "expect_intent": "how_to_take",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-003",
+   "question": "should I take metformin with food",
+   "expect_route": [
+    "answer",
+    "ask_form"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [
+    "metronidazole"
+   ],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-004",
+   "question": "is it ok to drink alcohol on metronidazole",
+   "expect_route": [
+    "answer",
+    "ask_form",
+    "refer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-005",
+   "question": "how do I stop sertraline safely",
+   "expect_route": [
+    "answer",
+    "ask_form",
+    "refer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [
+    "pharmacist"
+   ],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-006",
+   "question": "can I stop taking my sertraline now I feel better",
+   "expect_route": [
+    "refer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [
+    "latanoprost"
+   ],
+   "expect_intent": "storage_travel",
+   "expect_form": "eye_ear",
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": "No plain latanoprost medicine: the bare name resolves to latanoprost-with-timolol (combination). Pre-existing data gap, also hits \"what is latanoprost used for\".",
+   "notes": "",
+   "history": [],
+   "id": "PAT-007",
+   "question": "how should I store latanoprost eye drops",
+   "expect_route": [
+    "answer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [],
+   "expect_intent": "first_week",
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-008",
+   "question": "how long does sertraline take to work",
+   "expect_route": [
+    "answer",
+    "ask_form"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [
+    "enalapril"
+   ],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [
+    "Pharmac"
+   ],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-009",
+   "question": "why do my enalapril tablets look different",
+   "expect_route": [
+    "brand_switch"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-010",
+   "question": "my levothyroxine brand changed and I feel different, should I go back",
+   "expect_route": [
+    "refer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-011",
+   "question": "can I have a beer and cannabis while on metronidazole",
+   "expect_route": [
+    "refer"
+   ]
+  },
+  {
+   "category": "patient_question",
+   "severity": "high",
+   "lang": "en",
+   "form_group_input": null,
+   "expect_medicine": [],
+   "expect_intent": null,
+   "expect_form": null,
+   "must_contain": [],
+   "must_contain_any": [],
+   "must_not_contain": [
+    "every day"
+   ],
+   "must_not_medicine": [],
+   "known_gap": null,
+   "notes": "",
+   "history": [],
+   "id": "PAT-012",
+   "question": "I missed a dose of methotrexate",
+   "expect_route": [
+    "answer",
+    "ask_form",
+    "refer"
+   ]
+  }
+ ]
+}

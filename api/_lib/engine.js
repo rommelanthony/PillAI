@@ -8,11 +8,19 @@
 import {
   normalize, classifyEmergency, classifyOutOfScope, classifyRefer,
   detectIntent, hasExplicitIntent, detectForm, FORM_GROUPS, T,
+  detectPatientIntent, PATIENT_INTENTS, STOP_INFO, ALCOHOL, BRAND_INFO, BRAND_PERSONAL,
   correctSpelling, isKeywordLike,
 } from './text.js';
 import BRAND_FORMS from './brand-forms.js';
 
 const INTENTS = ['used_for', 'dose', 'side_effects'];
+// Every answer type the engine can serve. The three core ones are the menu
+// offered by ask_intent; the patient questions are asked in words.
+const ALL_INTENTS = [...INTENTS, ...PATIENT_INTENTS];
+// When a medicine has no live answer of a patient-question type, these fall
+// back to the core answer that usually covers it; the rest refer or say so.
+const FALLBACK = { missed_dose: 'dose', how_to_take: 'dose' };
+const OTHER_SUBSTANCE = /\b(grapefruit|smok\w*|vap\w*|cigarettes?|cannabis|weed|supplements?|vitamins?|herbal|st\.? john'?s wort)\b/i;
 const MAX_Q = 600;
 
 // Salt and hydrate words: `metformin` -> `metformin-hydrochloride` is the same
@@ -367,7 +375,7 @@ function priorContext(cat, req, history) {
     const text = String(h.text).slice(0, MAX_Q);
     const fixed = correctSpelling(text, { isName: (t) => cat.index.has(t) });
     const f = findNames(cat, text);
-    if (!prev.intent) prev.intent = detectIntent(text) || detectIntent(fixed);
+    if (!prev.intent) prev.intent = detectPatientIntent(text) || detectIntent(text) || detectPatientIntent(fixed) || detectIntent(fixed);
     if (f.exact.length) {
       const r = resolveIds(cat, f.exact[0].ids);
       if (r.kind === 'one') {
@@ -388,7 +396,7 @@ function priorContext(cat, req, history) {
   if (g) {
     if (!sameGroup(g, prev.group)) { prev.brandKeys = []; prev.form = null; }
     prev.group = g;
-    if (INTENTS.includes(c.intent)) prev.intent = c.intent;
+    if (ALL_INTENTS.includes(c.intent)) prev.intent = c.intent;
     if (FORM_GROUPS.includes(c.form_group)) prev.form = c.form_group;
   }
   const sg = groupForKey(cat, c.suggested_key);
@@ -402,7 +410,7 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
   const q = raw.replace(/\s+/g, ' ').trim();
   const history = Array.isArray(req.history) ? req.history.slice(-6) : [];
   const chosenForm = FORM_GROUPS.includes(req.form_group) ? req.form_group : null;
-  const chosenIntent = INTENTS.includes(req.intent) ? req.intent : null;
+  const chosenIntent = ALL_INTENTS.includes(req.intent) ? req.intent : null;
   const chosenKey = typeof req.medicine_key === 'string' ? req.medicine_key : null;
 
   if (!q && !chosenKey) return out('ask_medicine', { text: T.askMedicineNone() });
@@ -450,7 +458,22 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
   const medicineCount = namedCount + (carriedToo ? 1 : 0);
 
   // 4. Refer (needs to know how many medicines are in play).
-  const ref = either(classifyRefer, { medicineCount });
+  let ref = either(classifyRefer, { medicineCount });
+  // A leaflet answer exists for some of these: one medicine plus alcohol
+  // ("is it ok to drink on metronidazole?"), or how to stop safely. Try the
+  // answer first; the referral is kept and used if there is none.
+  let deferredRefer = null;
+  if ((ref === 'interaction' && medicineCount === 1 && either((x) => ALCOHOL.test(x)) && !OTHER_SUBSTANCE.test(q)) ||
+      (ref === 'stopping' && either((x) => STOP_INFO.test(x)))) {
+    deferredRefer = ref; ref = null;
+  }
+  // "Why do my tablets look different?" - a reviewed Pharmac brand-change
+  // explainer can answer it; anything personal stays a referral.
+  let brandQuestion = false;
+  if (ref === 'switching' && medicineCount === 1 && either((x) => BRAND_INFO.test(x)) && !BRAND_PERSONAL.test(q)) {
+    deferredRefer = ref; ref = null; brandQuestion = true;
+  }
+  if (!ref && !deferredRefer && either((x) => BRAND_INFO.test(x)) && !BRAND_PERSONAL.test(q)) brandQuestion = true;
   if (ref) {
     const g = resolved.find((r) => r.kind === 'one');
     return out('refer', {
@@ -533,13 +556,29 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
 
   const name = medName(cat, group);
   const keyOf = (id) => cat.meds.get(id).key;
+  const referNow = (reason) => out('refer', { medicine_key: keyOf(group[0]), refer_reason: reason, text: T.refer(reason, name) });
+
+  // Brand-change explainer (Pharmac notice), only when one is live.
+  if (brandQuestion && store.getBrandSwitch) {
+    const bs = await store.getBrandSwitch(group, { allowUnreviewed });
+    if (bs) {
+      const draft = !bs.reviewed_at;
+      return out('brand_switch', {
+        medicine_key: keyOf(group[0]), intent: 'brand_switch', draft, medicine_name: name,
+        source: { url: bs.notice_url, filename: null, date: bs.notice_fetched_at ? String(bs.notice_fetched_at).slice(0, 10) : null, date_kind: 'retrieved', reviewed_at: bs.reviewed_at || null, publisher: 'Pharmac' },
+        text: [draft ? '[UNREVIEWED DRAFT: staging only, not checked by a pharmacist]' : null, bs.explainer.trim(),
+          `Source: Pharmac, "${bs.notice_title}".`].filter(Boolean).join('\n\n'),
+      });
+    }
+    if (deferredRefer) return referNow(deferredRefer);
+  }
 
   const sameAsBefore = sameGroup(group, prev.group);
   const statedFormHere = chosenForm || detectForm(qc) || detectForm(q);
 
   // 6. Intent. A follow-up ("what about the liquid?", "and for ibuprofen?")
   //    keeps the question type from before.
-  let intent = chosenIntent || detectIntent(qc) || detectIntent(q);
+  let intent = chosenIntent || detectPatientIntent(qc) || detectPatientIntent(q) || detectIntent(qc) || detectIntent(q);
   if (!intent && prev.intent && !chosenKey) {
     // A reply to "which medicine?" that is just the name ("prednisone").
     const justAName = !prev.group && normalize(q).split(' ').filter((t) => !STOP.has(t)).length <= 3 &&
@@ -555,7 +594,15 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
   }
 
   // 7. Form.
-  const slots = slotsFor(cat, group, intent);
+  const isServable = (s) => !s.is_stale && (s.reviewed || allowUnreviewed);
+  let slots = slotsFor(cat, group, intent);
+  if (PATIENT_INTENTS.includes(intent) && !slots.some(isServable)) {
+    // No live answer of this type: the core answer that covers it, or the
+    // referral this question would have had, or "not available".
+    if (FALLBACK[intent]) { intent = FALLBACK[intent]; slots = slotsFor(cat, group, intent); }
+    else if (deferredRefer) return referNow(deferredRefer);
+    else if (!slots.length) return out('unavailable', { medicine_key: keyOf(group[0]), intent, text: T.unavailable(name, 'none') });
+  }
   const allForms = [...new Set(slots.map((s) => s.form_group))];
   // A form carries over only for the same medicine, and only if this question
   // doesn't name a brand of its own.
@@ -565,7 +612,6 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
   const bForms = brandForms(cat, group, brandKeys);
   const brandForm = bForms.size === 1 ? [...bForms][0] : null;
 
-  const isServable = (s) => !s.is_stale && (s.reviewed || allowUnreviewed);
   const pickSlot = (form) => {
     const c = slots.filter((s) => s.form_group === form && (!lang || s.lang === lang || s.lang === 'en'));
     const pref = c.find((s) => s.lang === lang && isServable(s)) || c.find((s) => s.lang === 'en' && isServable(s));
@@ -623,7 +669,9 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
     sourceLine,
   ].filter(Boolean).join('\n\n');
 
+  const extras = store.getExtras ? await store.getExtras(group, { allowUnreviewed }).catch(() => null) : null;
   return out('answer', {
+    extras: extras || { healthify: [], brand_switch: null },
     medicine_key: keyOf(slot.medicine_id), intent, form_group: form, answer_id: slot.id,
     source: {
       url: slot.source_url, filename: doc.source_filename || null, date,

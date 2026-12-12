@@ -1090,3 +1090,8 @@ textarea.answer-box {
 }
 .answer-source a { color: #0b4fa8; }
 .answer-disclaimer { color: #555; }
+
+/* Healthify: secondary, clearly separated from the Medsafe answer */
+.answer-extras { margin-top: 0.75rem; padding: 0.5rem 0.75rem; border-left: 3px solid #9aa5b1; background: rgba(154,165,177,0.08); font-size: 0.95em; }
+.answer-extras-label { font-weight: 600; margin-bottom: 0.25rem; }
+.answer-extras ul { margin: 0; padding-left: 1.1rem; }

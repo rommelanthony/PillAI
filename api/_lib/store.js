@@ -44,6 +44,25 @@ export function restStore({ url, key }) {
       const [row] = await r.json();
       return row || null;
     },
+    // Healthify links (secondary, link-only) and the latest Pharmac brand
+    // change for a medicine group. RLS returns reviewed rows only; with the
+    // staging service key, unreviewed rows are filtered here unless allowed.
+    async getExtras(ids, { allowUnreviewed = false } = {}) {
+      const list = ids.map(Number).join(',');
+      const r = await fetch(`${base}/secondary_links?medicine_id=in.(${list})&select=url,title,label,reviewed_at&order=match_kind,url`, { headers });
+      const links = r.ok ? await r.json() : [];
+      const seen = new Set();
+      const healthify = links.filter((l) => (l.reviewed_at || allowUnreviewed) && !seen.has(l.url) && seen.add(l.url))
+        .map(({ url, title, label, reviewed_at }) => ({ url, title, label, draft: !reviewed_at }));
+      const brand_switch = await this.getBrandSwitch(ids, { allowUnreviewed });
+      return { healthify, brand_switch };
+    },
+    async getBrandSwitch(ids, { allowUnreviewed = false } = {}) {
+      const list = ids.map(Number).join(',');
+      const r = await fetch(`${base}/brand_switches?medicine_id=in.(${list})&select=old_brand,new_brand,product,change_window,explainer,notice_url,notice_title,notice_fetched_at,reviewed_at&order=notice_fetched_at.desc`, { headers });
+      const rows = r.ok ? await r.json() : [];
+      return rows.find((b) => b.reviewed_at || allowUnreviewed) || null;
+    },
     async logQuestion(entry) {
       // Only the shape of the query: never the text, never a user id.
       await fetch(`${base}/question_log`, {
