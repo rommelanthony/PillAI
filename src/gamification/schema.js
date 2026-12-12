@@ -19,11 +19,11 @@ export const BADGE_CATEGORIES = {
 // category: 'quiz'   uses quizCorrect threshold
 export const BADGES = [
   // Streak badges
-  { id: 'streak_7',    name: 'One-Week Wonder',    category: BADGE_CATEGORIES.STREAK, threshold: 7,    metric: 'streakDays', icon: null },
-  { id: 'streak_30',   name: 'Habit Hero',         category: BADGE_CATEGORIES.STREAK, threshold: 30,   metric: 'streakDays', icon: null },
-  { id: 'streak_100',  name: 'Marathon Medic',     category: BADGE_CATEGORIES.STREAK, threshold: 100,  metric: 'streakDays', icon: null },
-  { id: 'streak_365',  name: 'Year of Health',     category: BADGE_CATEGORIES.STREAK, threshold: 365,  metric: 'streakDays', icon: null },
-  { id: 'streak_1825', name: 'Legend of Longevity',category: BADGE_CATEGORIES.STREAK, threshold: 1825, metric: 'streakDays', icon: null },
+  { id: 'streak_7',    name: 'One-Week Wonder',    category: BADGE_CATEGORIES.STREAK, threshold: 7,    metric: 'streakDays', icon: '🔥' },
+  { id: 'streak_30',   name: 'Habit Hero',         category: BADGE_CATEGORIES.STREAK, threshold: 30,   metric: 'streakDays', icon: '🔥' },
+  { id: 'streak_100',  name: 'Marathon Medic',     category: BADGE_CATEGORIES.STREAK, threshold: 100,  metric: 'streakDays', icon: '🔥' },
+  { id: 'streak_365',  name: 'Year of Health',     category: BADGE_CATEGORIES.STREAK, threshold: 365,  metric: 'streakDays', icon: '🔥' },
+  { id: 'streak_1825', name: 'Legend of Longevity',category: BADGE_CATEGORIES.STREAK, threshold: 1825, metric: 'streakDays', icon: '🔥' },
 
   // Quiz badges
   { id: 'quiz_1',   name: 'Quiz Rookie',     category: BADGE_CATEGORIES.QUIZ, threshold: 1,  metric: 'quizCorrect', icon: '❓' },

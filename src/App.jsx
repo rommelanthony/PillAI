@@ -21,6 +21,7 @@ import InstallAppButton from './InstallAppButton';
 import IosInstallHint from './IosInstallHint';
 import NameOnboardingModal from './components/NameOnboardingModal.jsx';
 import { listenUserProfile, getCurrentUid } from './utils/firebase-db';
+import { recordDoseTaken, dayKey } from './gamification/actions';
 import { getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 
 
@@ -1522,6 +1523,16 @@ try {
                                     const schedule = JSON.parse(localStorage.getItem("doseSchedule")) || [];
                                     const updatedSchedule = schedule.filter(ts => ts !== nextDoseTime.toISOString());
                                     localStorage.setItem("doseSchedule", JSON.stringify(updatedSchedule));
+
+                                    // 🏆 XP: on-time dose, then full day and streak milestones
+                                    try {
+                                      const todayKey = dayKey();
+                                      const remainingToday = updatedSchedule
+                                        .filter(ts => dayKey(new Date(ts)) === todayKey).length;
+                                      recordDoseTaken(nextDoseTime.toISOString(), remainingToday);
+                                    } catch (err) {
+                                      console.warn('XP award failed:', err);
+                                    }
 
                                     // ⏭️ Set nextDoseTime to next future dose
                                     const now = new Date().getTime();

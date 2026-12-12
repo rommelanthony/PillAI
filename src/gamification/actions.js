@@ -1,13 +1,21 @@
 // src/gamification/actions.js
-import { get, set, merge } from '../lib/storage';
+import { get, set } from '../lib/storage';
 import { addXP } from './xp';
-import { XP_ACTIONS } from './schema';
+import { XP_ACTIONS, BADGES, BADGE_CATEGORIES } from './schema';
 
-// Storage keys
-const STATS_KEY = 'stats'; // { quizCorrect: number, dosesByDay: { 'YYYY-MM-DD': { [doseId]: true } }, dailyCompleteSet: { 'YYYY-MM-DD': true } }
+// Storage key "stats":
+// {
+//   quizCorrect: number,
+//   dosesByDay: { 'YYYY-MM-DD': { [doseId]: true } },
+//   dailyCompleteSet: { 'YYYY-MM-DD': true },
+//   streakMilestones: { [days]: true },
+// }
+const STATS_KEY = 'stats';
 
-function todayKey() {
-  const d = new Date();
+// Streak lengths (in days) that award streak_milestone XP once each.
+export const STREAK_MILESTONES = [7, 14, 30, 100, 365, 1825];
+
+function dayKey(d = new Date()) {
   // local date, zero-pad
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
@@ -15,11 +23,13 @@ function todayKey() {
 }
 
 function getStats() {
-  return get(STATS_KEY, {
-    quizCorrect: 0,
-    dosesByDay: {},       // map of day -> { [doseId]: true }
-    dailyCompleteSet: {}, // set-like map of day -> true
-  });
+  const s = get(STATS_KEY, null) || {};
+  return {
+    quizCorrect: s.quizCorrect || 0,
+    dosesByDay: s.dosesByDay || {},
+    dailyCompleteSet: s.dailyCompleteSet || {},
+    streakMilestones: s.streakMilestones || {},
+  };
 }
 
 function saveStats(next) {
@@ -27,13 +37,27 @@ function saveStats(next) {
   return next;
 }
 
+// Consecutive days with every dose taken, counting back from today. If today
+// is not complete yet, the streak still counts up to yesterday.
+export function streakDays(stats = getStats(), now = new Date()) {
+  const done = stats.dailyCompleteSet || {};
+  const d = new Date(now);
+  if (!done[dayKey(d)]) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (done[dayKey(d)]) {
+    n += 1;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
 /**
  * recordEvent(type, payload?)
  * Supported types:
  *  - 'quiz_correct'
- *  - 'dose_on_time'      (pass optional payload.doseId to avoid double credit)
+ *  - 'dose_on_time'      (pass payload.doseId to avoid double credit)
  *  - 'daily_complete'    (awards once per calendar day)
- *  - 'streak_milestone'  (when you *hit* 7/14/30/...; you decide when to call this)
+ *  - 'streak_milestone'  (pass payload.milestone; awards once per milestone)
  *
  * Returns: { awardedXP, newXP, skipped, skipReason }
  */
@@ -44,12 +68,9 @@ export function recordEvent(type, payload = {}) {
   }
 
   const stats = getStats();
-  const day = todayKey();
-
-  // Ensure day containers exist
+  const day = dayKey();
   stats.dosesByDay[day] ||= {};
 
-  // Default: can award
   let canAward = true;
   let skipReason = '';
 
@@ -59,17 +80,15 @@ export function recordEvent(type, payload = {}) {
       break;
     }
     case 'dose_on_time': {
-      // Optional de-dup if caller passes a doseId (e.g., "2025-08-10_08:00")
       const doseId = payload.doseId;
       if (doseId) {
         if (stats.dosesByDay[day][doseId]) {
           canAward = false;
-          skipReason = 'Dose already credited for this slot today';
+          skipReason = 'Dose already credited';
         } else {
           stats.dosesByDay[day][doseId] = true;
         }
       }
-      // If no doseId provided, we allow awarding each call
       break;
     }
     case 'daily_complete': {
@@ -82,29 +101,67 @@ export function recordEvent(type, payload = {}) {
       break;
     }
     case 'streak_milestone': {
-      // You call this only when you *hit* a milestone, so no internal de-dup here.
-      // If you want to prevent re-award, include a unique payload.milestone like "streak_7"
-      // and store a set similar to dailyCompleteSet.
+      const m = payload.milestone;
+      if (!m || stats.streakMilestones[m]) {
+        canAward = false;
+        skipReason = m ? `Streak ${m} already credited` : 'No milestone given';
+      } else {
+        stats.streakMilestones[m] = true;
+      }
       break;
     }
     default:
       break;
   }
 
+  saveStats(stats);
   if (!canAward) {
-    saveStats(stats);
     return { awardedXP: 0, newXP: null, skipped: true, skipReason };
   }
 
-  // Award XP
   const awardedXP = action.xp || 0;
   const newXP = addXP(awardedXP, type);
-
-  saveStats(stats);
   return { awardedXP, newXP, skipped: false };
+}
+
+/**
+ * Call after a dose is marked taken.
+ *  - doseISO: the scheduled time of the dose just taken
+ *  - remainingTodayCount: scheduled doses for today still not taken
+ * Awards dose_on_time, then daily_complete when today is done, then any
+ * streak milestone that completion reaches.
+ */
+export function recordDoseTaken(doseISO, remainingTodayCount) {
+  const results = [recordEvent('dose_on_time', { doseId: doseISO })];
+  if (remainingTodayCount === 0) {
+    const daily = recordEvent('daily_complete');
+    results.push(daily);
+    if (!daily.skipped) {
+      const streak = streakDays();
+      for (const m of STREAK_MILESTONES) {
+        if (streak >= m) results.push(recordEvent('streak_milestone', { milestone: m }));
+      }
+    }
+  }
+  return results;
+}
+
+// Highest badge earned in each category, for the Earn tab.
+export function earnedBadges(stats = getStats()) {
+  const metrics = { streakDays: streakDays(stats), quizCorrect: stats.quizCorrect || 0 };
+  const out = [];
+  for (const cat of Object.values(BADGE_CATEGORIES)) {
+    const earned = BADGES
+      .filter(b => b.category === cat && metrics[b.metric] >= b.threshold)
+      .sort((a, b) => b.threshold - a.threshold)[0];
+    if (earned) out.push(earned);
+  }
+  return { badges: out, ...metrics };
 }
 
 // Expose read-only stats getter for UI
 export function readStats() {
   return getStats();
 }
+
+export { dayKey };

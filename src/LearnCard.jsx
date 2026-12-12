@@ -5,13 +5,14 @@ import React, { useEffect, useMemo, useState } from "react";
    Use the shared gamification engine. This module previously wrote to the bare
    localStorage key "xp" while the Earn tab read "pillai:xp" via lib/storage,
    so every point earned in the quiz was invisible. */
-import { addXP as addXPEngine } from "./gamification/xp.js";
+import { recordEvent } from "./gamification/actions.js";
 
-function addXP(n = 1) {
-  const next = addXPEngine(n, "quiz");
+// Goes through recordEvent so the quiz badges see the count too.
+function addQuizXP() {
+  const { newXP } = recordEvent("quiz_correct");
   // Kept for any listener that still expects the old event.
-  window.dispatchEvent(new CustomEvent("xp:updated", { detail: next }));
-  return next;
+  window.dispatchEvent(new CustomEvent("xp:updated", { detail: newXP }));
+  return newXP;
 }
 
 // Accept "A/B/C/D" or full text (with/without "A. " prefix) and return index 0..3
@@ -94,7 +95,7 @@ function checkAnswer() {
   const isRight = picked === correctIndex;
   setWasCorrect(isRight);
   setChecked(true);
-  if (isRight) addXP(1); // ✅ +1 XP per correct
+  if (isRight) addQuizXP(); // ✅ +1 XP per correct
 }
 
   function nextQuestion() {
