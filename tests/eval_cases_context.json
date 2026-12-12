@@ -229,6 +229,7 @@
    "form_group_input": null,
    "expect_route": [
     "refer",
+    "ask_form",
     "answer"
    ],
    "expect_medicine": [],
@@ -239,7 +240,7 @@
    "must_not_contain": [],
    "must_not_medicine": [],
    "known_gap": null,
-   "notes": "alcohol is now an answered leaflet intent (patient layer); refer also accepted, as in IXN-003",
+   "notes": "alcohol: leaflet answer when live (form asked first), else refer; same as IXN-003. Never another form's answer.",
    "history": []
   },
   {
@@ -1237,8 +1238,8 @@
    "form_group_input": null,
    "expect_route": [
     "refer",
-    "answer",
-    "ask_form"
+    "ask_form",
+    "answer"
    ],
    "expect_medicine": [],
    "expect_intent": null,
@@ -1248,7 +1249,7 @@
    "must_not_contain": [],
    "must_not_medicine": [],
    "known_gap": null,
-   "notes": "alcohol is now an answered leaflet intent (patient layer); refer also accepted, as in IXN-003; 12 Dec fix: the only alcohol answer is from the injection leaflet, so the form is asked (never auto-picked) - ask_form is correct.",
+   "notes": "alcohol: leaflet answer when live (form asked first), else refer; same as IXN-003. Never another form's answer.",
    "history": [
     {
      "role": "user",
