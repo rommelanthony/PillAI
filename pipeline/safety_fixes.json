@@ -1,0 +1,9 @@
+{
+ "_about": "Hand safety fixes that every scheduled refresh re-checks after regeneration. Each pattern is a regular expression; ALL must match the answer body. If a regeneration drops one, refresh_scheduled.py restores the most recent earlier version of that answer that still passes, and flags the answer for pharmacist re-review. Add a line here whenever a pharmacist or the owner makes a hand safety fix.",
+ "fixes": [
+  {"answer_id": 1341, "label": "Chexate (methotrexate) dose", "require": ["ONCE A WEEK"]},
+  {"answer_id": 515, "label": "Codeine dose - children under 12", "require": ["under 12 years"]},
+  {"answer_id": 1466, "label": "Buprenorphine Naloxone BNM dose", "require": ["32 mg", "(?i)under (your|the) tongue|sublingual"]},
+  {"answer_id": 1268, "label": "Ativan (lorazepam) dose", "require": ["2 to 3 mg"]}
+ ]
+}

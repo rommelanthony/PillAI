@@ -1,0 +1,1806 @@
+{
+ "_README": [
+  "Hand-corrected identities. This file is the ONLY place a human decision about",
+  "'which medicine is this document actually about' is allowed to live, so that",
+  "the decision survives a full rebuild instead of being re-applied by hand.",
+  "",
+  "Read by two programs, from the same file, so they can never disagree:",
+  "  extract_identity.py --overrides   applied during the rebuild (permanent fix)",
+  "  repair_identity.py  --overrides   applied to the live database in place",
+  "                                    (does NOT truncate, so generated answers live)",
+  "",
+  "Every entry carries a `why`. An override is an assertion that the automatic",
+  "extractor is wrong, and an assertion with no stated reason is indistinguishable",
+  "from a typo six months from now.",
+  "",
+  "documents  filename -> the generic this leaflet is actually about.",
+  "           Use this when the extractor read a word out of running prose.",
+  "aliases    a spelling that should not exist -> the spelling that should.",
+  "           Applied globally, to every document and every name."
+ ],
+ "documents": {
+  "clustran.pdf": {
+   "generic": "Sumatriptan",
+   "why": "Found by check 18, which flagged a figure and made me read the answer. It was filed under a medicine called 'Migraine' - the indication, not the drug. Clustran is a sumatriptan 6 mg pre-filled pen for migraine and cluster headache."
+  },
+  "contrave890.pdf": {
+   "generic": "Naltrexone With Bupropion",
+   "why": "Found by a pharmacist review. Filed under plain Naltrexone Hydrochloride, and it was that medicine's ONLY document - so every naltrexone answer was really Contrave's. Contrave is naltrexone plus bupropion for weight management; naltrexone alone is used for opioid and alcohol dependence. Completely different indication, different patient, and naltrexone is tier 1."
+  },
+  "amoxiclavDevatisForte.pdf": {
+   "generic": "Amoxicillin With Clavulanic Acid",
+   "why": "Found by a pharmacist review. Filed under plain Amoxicillin. The leaflet is explicitly amoxicillin/clavulanic acid, and its dose is not a plain-amoxicillin dose."
+  },
+  "amoxiclavdevatisduo.pdf": {
+   "generic": "Amoxicillin With Clavulanic Acid",
+   "why": "See amoxiclavDevatisForte.pdf."
+  },
+  "AugmentinTab.pdf": {
+   "generic": "Amoxicillin With Clavulanic Acid",
+   "why": "Augmentin is amoxicillin with clavulanic acid. Filed under plain Amoxicillin, where it was supplying the oral_solid dose answer."
+  },
+  "AugmentinSyr.pdf": {
+   "generic": "Amoxicillin With Clavulanic Acid",
+   "why": "See AugmentinTab.pdf."
+  },
+  "Curam.pdf": {
+   "generic": "Amoxicillin With Clavulanic Acid",
+   "why": "Curam is amoxicillin with clavulanic acid."
+  },
+  "CuramDuotab500mg125mg.pdf": {
+   "generic": "Amoxicillin With Clavulanic Acid",
+   "why": "See Curam.pdf."
+  },
+  "AmBisomeinj.pdf": {
+   "generic": "Amphotericin B",
+   "why": "TIER 1 MISFILE. Filed under Methylprednisolone. The leaflet's own words: 'AmBisome contains amphotericin which is an antibiotic that belongs to a group of medicines called antifungals.' Nothing to do with a corticosteroid. It survived because generation REFUSED all three of its sections, so there was no generated answer for any check to read - the refusal hid the bug."
+  },
+  "AdiraMedicaDiclofenacPotassium25Fast.pdf": {
+   "generic": "Diclofenac Potassium",
+   "why": "Filed under Aspirin. The leaflet: 'MOBIFLAM 25 Fast belongs to a family of medicines called non-steroidal anti-inflammatory drugs'. It is diclofenac potassium - the filename says so too. Both are NSAIDs, which is exactly why the mistake is easy and why it matters: aspirin and diclofenac have different doses and different bleeding risks."
+  },
+  "Intralipid.pdf": {
+   "generic": "Soya Oil Lipid Emulsion",
+   "why": "Filed under Glycerol, which is an excipient here. The leaflet: 'The active ingredient in Intralipid is soya oil.' Intralipid is parenteral nutrition, not a medicine anyone self-administers."
+  },
+  "duorespspiromax.pdf": {
+   "generic": "Budesonide With Formoterol",
+   "why": "Filed under 'Spiromax', which is the INHALER DEVICE, not a drug. The leaflet: 'DuoResp Spiromax contains two active ingredients in one inhaler: budesonide and formoterol'."
+  },
+  "BetadineAntispeticOintment.pdf": {
+   "generic": "Povidone-Iodine",
+   "why": "Filed under 'Povidone', a different substance - povidone is a binder, povidone-iodine is the antiseptic. The leaflet names 'the active ingredient povidone-iodine'."
+  },
+  "compoundsodiumlactateinf.pdf": {
+   "generic": "Compound Sodium Lactate",
+   "why": "Read 'Compound Sodium' - the name was cut mid-phrase. Compound sodium lactate (Hartmann's solution) is the whole name; 'compound sodium' on its own is not a substance."
+  },
+  "primovist.pdf": {
+   "generic": "Gadoxetate Disodium",
+   "why": "Read the salt word 'Disodium' on its own. Primovist is gadoxetate disodium, an MRI contrast agent for the liver."
+  },
+  "DilantinOral.pdf": {
+   "generic": "Phenytoin",
+   "why": "Read 'Phenytoin Phenytoin Sodium' - the name captured twice, once as the base and once as the salt."
+  },
+  "ryzodeg.pdf": {
+   "generic": "Insulin Degludec With Insulin Aspart",
+   "why": "Read '70 Insulin' off the strength ratio. Ryzodeg 70/30 is 70% insulin degludec with 30% insulin aspart. A dose answer filed under '70 Insulin' is unfindable and unreadable."
+  },
+  "ionolyte.pdf": {
+   "generic": "Balanced Electrolyte Solution",
+   "why": "Was filed under the salt word 'Chloride', shared with Voluven, a completely different product. Ionolyte is a balanced crystalloid infusion."
+  },
+  "Voluven.pdf": {
+   "generic": "Hydroxyethyl Starch",
+   "why": "Was filed under 'Chloride' alongside Ionolyte. Voluven is hydroxyethyl starch 130/0.4 in sodium chloride - a plasma volume expander, not a crystalloid."
+  },
+  "Kemadrin.pdf": {
+   "generic": "Procyclidine",
+   "why": "Read the English word 'Available' off the leaflet header. Kemadrin is procyclidine, an anticholinergic for Parkinson's. The dosing text already under it is correct procyclidine dosing."
+  },
+  "oncotice.pdf": {
+   "generic": "BCG",
+   "why": "Read the word 'Investigate'. OncoTICE is live BCG (Bacillus Calmette-Guerin) instilled into the bladder for non-muscle-invasive bladder cancer. Not an antibiotic and not a systemic drug - the dose answer must never read as an injection."
+  },
+  "dpCaptopril.pdf": {
+   "generic": "Captopril",
+   "why": "Read 'Why Dp-Captopril' - a question heading, 'Why is Dp-Captopril prescribed?', not a name. Dp-Captopril is a generic captopril brand."
+  },
+  "apoOxytocin.pdf": {
+   "generic": "Oxytocin",
+   "why": "Read 'Takingyourmedicine' - a two-column extraction artefact that ran a running head together with no spaces."
+  },
+  "Cosmegen.pdf": {
+   "generic": "Dactinomycin",
+   "why": "Read '500 Microgram Of Dactinomycin' - the strength was captured with the name. Cosmegen is dactinomycin (actinomycin D)."
+  },
+  "KenacortA10.pdf": {
+   "generic": "Triamcinolone",
+   "why": "Read 'Riamcinolone' - the leading T was lost in extraction. Kenacort-A 10 is triamcinolone acetonide 10 mg/mL. See also the `Riamcinolone` alias below, which catches it wherever else it appears."
+  },
+  "CilicaineVK.pdf": {
+   "generic": "Phenoxymethylpenicillin",
+   "why": "Read 'Phenoxymethylpenicilin' - one L short. Cilicaine VK is phenoxymethylpenicillin (penicillin V)."
+  },
+  "boostrix.pdf": {
+   "generic": "Diphtheria-Tetanus-Pertussis Vaccine",
+   "why": "Was filed under a medicine literally called 'Vaccine', shared with three unrelated vaccines. Boostrix is the adult/adolescent dTpa booster. A reader asking about Boostrix must not be shown hepatitis B dosing."
+  },
+  "Engerix-BAdult.pdf": {
+   "generic": "Hepatitis B Vaccine",
+   "why": "Was filed under 'Vaccine'. Engerix-B is recombinant hepatitis B vaccine; the adult and paediatric leaflets are the same vaccine at different doses, so they share one medicine and are separated by the existing dose-form/strength handling."
+  },
+  "Engerix-BPaediatric.pdf": {
+   "generic": "Hepatitis B Vaccine",
+   "why": "Was filed under 'Vaccine'. See Engerix-BAdult.pdf."
+  },
+  "Havrix.pdf": {
+   "generic": "Hepatitis A Vaccine",
+   "why": "Was filed under 'Vaccine'. Havrix is inactivated hepatitis A vaccine - a different disease, a different schedule."
+  },
+  "BuprenorphineNaloxoneBNMsubtab.pdf": {
+   "generic": "Buprenorphine With Naloxone",
+   "why": "Found by check 20 and confirmed against the leaflet: a buprenorphine/naloxone sublingual tablet filed as plain Naloxone, and it was that medicine's ONLY document - so all three Naloxone answers were really this product's. The two are opposite ends of opioid care: naloxone alone is the emergency reversal agent (Nyxoid), buprenorphine/naloxone is opioid substitution treatment. A reader searching naloxone would have been shown maintenance dosing. Exactly the Contrave/naltrexone shape, one row down the same list."
+  },
+  "Actrapid.pdf": {
+   "generic": "Insulin Neutral",
+   "why": "Dec 2026 clean-up. Actrapid is soluble (neutral) human insulin, short-acting."
+  },
+  "ActrapidPenFill.pdf": {
+   "generic": "Insulin Neutral",
+   "why": "Dec 2026 clean-up. See Actrapid.pdf."
+  },
+  "mixtard30.pdf": {
+   "generic": "Insulin Isophane With Insulin Neutral",
+   "why": "Dec 2026 clean-up. Mixtard 30 is 30% soluble / 70% isophane human insulin."
+  },
+  "penmix.pdf": {
+   "generic": "Insulin Isophane With Insulin Neutral",
+   "why": "Dec 2026 clean-up. PenMix 30/40/50 are soluble + isophane human insulin mixes."
+  },
+  "HumalogCartridge.pdf": {
+   "generic": "Insulin Lispro",
+   "why": "Dec 2026 clean-up. Leaflet: active ingredient insulin lispro."
+  },
+  "HumalogVial.pdf": {
+   "generic": "Insulin Lispro",
+   "why": "Dec 2026 clean-up. Leaflet: active ingredient insulin lispro."
+  },
+  "lantus.pdf": {
+   "generic": "Insulin Glargine",
+   "why": "Dec 2026 clean-up. Lantus is insulin glargine 100 units/mL, long-acting."
+  },
+  "Optisulin.pdf": {
+   "generic": "Insulin Glargine",
+   "why": "Dec 2026 clean-up. Leaflet: active ingredient insulin glargine."
+  },
+  "toujeo.pdf": {
+   "generic": "Insulin Glargine",
+   "why": "Dec 2026 clean-up. Insulin glargine 300 units/mL. NOT unit-for-unit interchangeable with 100 units/mL; collisions with Lantus are parked for the pharmacist."
+  },
+  "ToujeoMax.pdf": {
+   "generic": "Insulin Glargine",
+   "why": "Dec 2026 clean-up. See toujeo.pdf."
+  },
+  "NovoMix30FlexPen.pdf": {
+   "generic": "Insulin Aspart With Insulin Aspart Protamine",
+   "why": "Dec 2026 clean-up. NovoMix 30 is biphasic insulin aspart (30% soluble aspart, 70% protamine-crystallised aspart). Not the same dosing as NovoRapid."
+  },
+  "NovoRapid.pdf": {
+   "generic": "Insulin Aspart",
+   "why": "Dec 2026 clean-up. Leaflet: active ingredient insulin aspart."
+  },
+  "novorapidflexpen.pdf": {
+   "generic": "Insulin Aspart",
+   "why": "Dec 2026 clean-up. Leaflet: active ingredient insulin aspart."
+  },
+  "NovoRapidPenFill.pdf": {
+   "generic": "Insulin Aspart",
+   "why": "Dec 2026 clean-up. Leaflet: active ingredient insulin aspart."
+  },
+  "apidrasolostar.pdf": {
+   "generic": "Insulin Glulisine",
+   "why": "Dec 2026 clean-up. Apidra is insulin glulisine, short-acting."
+  },
+  "abacavirlamivudineviatris.pdf": {
+   "generic": "Abacavir With Lamivudine",
+   "why": "Dec 2026 clean-up. Leaflet: active ingredients abacavir and lamivudine."
+  },
+  "kivexa.pdf": {
+   "generic": "Abacavir With Lamivudine",
+   "why": "Dec 2026 clean-up. Kivexa tablets contain abacavir and lamivudine."
+  },
+  "trinomia.pdf": {
+   "generic": "Aspirin With Atorvastatin With Ramipril",
+   "why": "Dec 2026 clean-up. Trinomia contains acetylsalicylic acid, atorvastatin and ramipril."
+  },
+  "Enstilar.pdf": {
+   "generic": "Calcipotriol With Betamethasone",
+   "why": "Dec 2026 clean-up. Enstilar contains calcipotriol and betamethasone dipropionate."
+  },
+  "SymbicortThaler.pdf": {
+   "generic": "Budesonide With Formoterol",
+   "why": "Dec 2026 clean-up. Symbicort is budesonide with formoterol."
+  },
+  "vannair.pdf": {
+   "generic": "Budesonide With Formoterol",
+   "why": "Dec 2026 clean-up. Vannair is budesonide with formoterol (MDI)."
+  },
+  "ronapreve.pdf": {
+   "generic": "Casirivimab With Imdevimab",
+   "why": "Dec 2026 clean-up. Leaflet: active ingredients casirivimab and imdevimab."
+  },
+  "Maxitrol.pdf": {
+   "generic": "Dexamethasone With Neomycin With Polymyxin B",
+   "why": "Dec 2026 clean-up. Maxitrol eye drops: dexamethasone, neomycin, polymyxin B."
+  },
+  "yasmin.pdf": {
+   "generic": "Drospirenone With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Leaflet: drospirenone and ethinylestradiol."
+  },
+  "yaz.pdf": {
+   "generic": "Drospirenone With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Leaflet: drospirenone and ethinylestradiol."
+  },
+  "jardiamet.pdf": {
+   "generic": "Empagliflozin With Metformin",
+   "why": "Dec 2026 clean-up. Leaflet: empagliflozin and metformin."
+  },
+  "descovy.pdf": {
+   "generic": "Emtricitabine With Tenofovir Alafenamide",
+   "why": "Dec 2026 clean-up. Leaflet: emtricitabine and tenofovir alafenamide."
+  },
+  "TenofovirDisoproxilEmtricitabineEfavirenzViatris.pdf": {
+   "generic": "Efavirenz With Emtricitabine With Tenofovir Disoproxil",
+   "why": "Dec 2026 clean-up. Three-drug HIV tablet."
+  },
+  "kliogest.pdf": {
+   "generic": "Estradiol With Norethisterone",
+   "why": "Dec 2026 clean-up. Leaflet: estradiol and norethisterone acetate."
+  },
+  "Kliovance.pdf": {
+   "generic": "Estradiol With Norethisterone",
+   "why": "Dec 2026 clean-up. Leaflet: estradiol and norethisterone acetate."
+  },
+  "trisequens.pdf": {
+   "generic": "Estradiol With Norethisterone",
+   "why": "Dec 2026 clean-up. Leaflet: estradiol and norethisterone acetate."
+  },
+  "qlaira.pdf": {
+   "generic": "Estradiol With Dienogest",
+   "why": "Dec 2026 clean-up. Leaflet: estradiol valerate and dienogest."
+  },
+  "Ryeqo.pdf": {
+   "generic": "Relugolix With Estradiol With Norethisterone",
+   "why": "Dec 2026 clean-up. Leaflet: relugolix, estradiol hemihydrate and norethisterone acetate."
+  },
+  "alyacen.pdf": {
+   "generic": "Norethisterone With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Combined pill: ethinylestradiol + norethisterone."
+  },
+  "Brevinor-1 21.pdf": {
+   "generic": "Norethisterone With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Combined pill: ethinylestradiol + norethisterone."
+  },
+  "Brevinor-1 28.pdf": {
+   "generic": "Norethisterone With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Combined pill: ethinylestradiol + norethisterone."
+  },
+  "Brevinor21.pdf": {
+   "generic": "Norethisterone With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Combined pill: ethinylestradiol + norethisterone."
+  },
+  "Mercilon28.pdf": {
+   "generic": "Desogestrel With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Leaflet: ethinylestradiol and desogestrel."
+  },
+  "levlen.pdf": {
+   "generic": "Levonorgestrel With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Combined pill containing levonorgestrel."
+  },
+  "LoOralcon20ED.pdf": {
+   "generic": "Levonorgestrel With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Leaflet: levonorgestrel and ethinylestradiol."
+  },
+  "lynleyED.pdf": {
+   "generic": "Levonorgestrel With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Combined pill containing levonorgestrel."
+  },
+  "Microgynon20ED.pdf": {
+   "generic": "Levonorgestrel With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Combined pill containing levonorgestrel."
+  },
+  "Microgynon30ED.pdf": {
+   "generic": "Levonorgestrel With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Combined pill containing levonorgestrel."
+  },
+  "microgynon50ED.pdf": {
+   "generic": "Levonorgestrel With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Combined pill containing levonorgestrel."
+  },
+  "monofeme.pdf": {
+   "generic": "Levonorgestrel With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Leaflet: levonorgestrel and ethinylestradiol."
+  },
+  "oralcon30ED.pdf": {
+   "generic": "Levonorgestrel With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Combined pill containing levonorgestrel."
+  },
+  "seretide.pdf": {
+   "generic": "Fluticasone With Salmeterol",
+   "why": "Dec 2026 clean-up. Seretide is fluticasone propionate + salmeterol."
+  },
+  "seretideaccuhaler.pdf": {
+   "generic": "Fluticasone With Salmeterol",
+   "why": "Dec 2026 clean-up. Leaflet: fluticasone propionate and salmeterol xinafoate."
+  },
+  "rexair.pdf": {
+   "generic": "Fluticasone With Salmeterol",
+   "why": "Dec 2026 clean-up. Rexair contains fluticasone propionate and salmeterol."
+  },
+  "deventer.pdf": {
+   "generic": "Fluticasone With Salmeterol",
+   "why": "Dec 2026 clean-up. Deventer is a fluticasone/salmeterol MDI."
+  },
+  "breoellipta.pdf": {
+   "generic": "Fluticasone Furoate With Vilanterol",
+   "why": "Dec 2026 clean-up. Leaflet: fluticasone furoate and vilanterol."
+  },
+  "TrelegyEllipta.pdf": {
+   "generic": "Fluticasone Furoate With Umeclidinium With Vilanterol",
+   "why": "Dec 2026 clean-up. Leaflet: fluticasone furoate, umeclidinium and vilanterol."
+  },
+  "anoroellipta.pdf": {
+   "generic": "Umeclidinium With Vilanterol",
+   "why": "Dec 2026 clean-up. Leaflet: umeclidinium and vilanterol."
+  },
+  "spioltorespimat.pdf": {
+   "generic": "Tiotropium With Olodaterol",
+   "why": "Dec 2026 clean-up. Spiolto is tiotropium + olodaterol."
+  },
+  "ultibro.pdf": {
+   "generic": "Indacaterol With Glycopyrronium",
+   "why": "Dec 2026 clean-up. Leaflet: indacaterol maleate and glycopyrronium bromide."
+  },
+  "maviret.pdf": {
+   "generic": "Glecaprevir With Pibrentasvir",
+   "why": "Dec 2026 clean-up. Leaflet: glecaprevir and pibrentasvir."
+  },
+  "LamivudineZidovudineAlphapharm.pdf": {
+   "generic": "Lamivudine With Zidovudine",
+   "why": "Dec 2026 clean-up. Leaflet: lamivudine and zidovudine."
+  },
+  "lopinavirAndritonavir.pdf": {
+   "generic": "Lopinavir With Ritonavir",
+   "why": "Dec 2026 clean-up. Leaflet: lopinavir and ritonavir."
+  },
+  "paxlovid.pdf": {
+   "generic": "Nirmatrelvir With Ritonavir",
+   "why": "Dec 2026 clean-up. Paxlovid is nirmatrelvir co-packed with ritonavir."
+  },
+  "DemazinOriginalColdAndFluReliefDayAndNight.pdf": {
+   "generic": "Paracetamol With Pseudoephedrine With Chlorphenamine",
+   "why": "Dec 2026 clean-up. Day tablets paracetamol + pseudoephedrine; night tablets add chlorphenamine."
+  },
+  "maxigesic.pdf": {
+   "generic": "Paracetamol With Ibuprofen",
+   "why": "Dec 2026 clean-up. Maxigesic IV contains paracetamol and ibuprofen."
+  },
+  "MaxigesicPEtab.pdf": {
+   "generic": "Paracetamol With Ibuprofen With Phenylephrine",
+   "why": "Dec 2026 clean-up. 500 mg paracetamol, 150 mg ibuprofen, 2.5 mg phenylephrine per tablet."
+  },
+  "mersynoNight.pdf": {
+   "generic": "Paracetamol With Diphenhydramine",
+   "why": "Dec 2026 clean-up. Night-time pain relief: paracetamol + diphenhydramine."
+  },
+  "PiptazMedsurge.pdf": {
+   "generic": "Piperacillin With Tazobactam",
+   "why": "Dec 2026 clean-up. Leaflet: piperacillin and tazobactam."
+  },
+  "zerbaxa.pdf": {
+   "generic": "Ceftolozane With Tazobactam",
+   "why": "Dec 2026 clean-up. Zerbaxa is ceftolozane + tazobactam."
+  },
+  "imipenemcilastatin.pdf": {
+   "generic": "Imipenem With Cilastatin",
+   "why": "Dec 2026 clean-up. Imipenem + cilastatin."
+  },
+  "entresto.pdf": {
+   "generic": "Sacubitril With Valsartan",
+   "why": "Dec 2026 clean-up. Leaflet: sacubitril and valsartan."
+  },
+  "HarvoniTab.pdf": {
+   "generic": "Ledipasvir With Sofosbuvir",
+   "why": "Dec 2026 clean-up. Harvoni is ledipasvir + sofosbuvir (leaflet misspells ledipsavir)."
+  },
+  "vosevi.pdf": {
+   "generic": "Sofosbuvir With Velpatasvir With Voxilaprevir",
+   "why": "Dec 2026 clean-up. Leaflet: sofosbuvir, velpatasvir and voxilaprevir."
+  },
+  "tobradex.pdf": {
+   "generic": "Tobramycin With Dexamethasone",
+   "why": "Dec 2026 clean-up. Tobradex is tobramycin + dexamethasone."
+  },
+  "ComirnatyOriginalOmicronBA4-5.pdf": {
+   "generic": "Tozinameran With Famtozinameran",
+   "why": "Dec 2026 clean-up. Bivalent: tozinameran and famtozinameran."
+  },
+  "Galvumet.pdf": {
+   "generic": "Vildagliptin With Metformin",
+   "why": "Dec 2026 clean-up. Galvumet is vildagliptin + metformin."
+  },
+  "elaprase.pdf": {
+   "generic": "Idursulfase",
+   "why": "Dec 2026 clean-up. Was \"Concentrate\". Elaprase is idursulfase for Hunter syndrome."
+  },
+  "glycophos.pdf": {
+   "generic": "Sodium Glycerophosphate",
+   "why": "Dec 2026 clean-up. Was \"Concentrate\". Glycophos is sodium glycerophosphate, IV phosphate."
+  },
+  "Prostin15M.pdf": {
+   "generic": "Carboprost",
+   "why": "Dec 2026 clean-up. Was \"Prostin\". Prostin 15M is carboprost trometamol."
+  },
+  "ProstinE2.pdf": {
+   "generic": "Dinoprostone",
+   "why": "Dec 2026 clean-up. Was \"Prostin\". Prostin E2 is dinoprostone. Different drug, different use from carboprost."
+  },
+  "advantan.pdf": {
+   "generic": "Methylprednisolone Aceponate",
+   "why": "Dec 2026 clean-up. Advantan is topical methylprednisolone ACEPONATE for eczema. Filed under plain Methylprednisolone (a systemic steroid, tier 1), so a methylprednisolone search returned cream instructions. Also carried the AmBisome brand, removed by hand 11 Dec."
+  },
+  "Malarone.pdf": {
+   "generic": "Atovaquone With Proguanil",
+   "why": "Dec 2026 pharmacist review (check 20). Malarone is atovaquone 250 mg + proguanil hydrochloride 100 mg."
+  },
+  "MalaroneJunior.pdf": {
+   "generic": "Atovaquone With Proguanil",
+   "why": "Dec 2026 pharmacist review (check 20). Malarone Junior is atovaquone + proguanil, paediatric strength."
+  },
+  "ganfort.pdf": {
+   "generic": "Bimatoprost With Timolol",
+   "why": "Dec 2026 pharmacist review (check 20). Ganfort is bimatoprost 0.3 mg/mL + timolol 5 mg/mL. Timolol is a beta-blocker: matters for asthma/COPD."
+  },
+  "ganfortpf.pdf": {
+   "generic": "Bimatoprost With Timolol",
+   "why": "Dec 2026 pharmacist review (check 20). Ganfort PF: preservative-free bimatoprost + timolol."
+  },
+  "vizo-PF.pdf": {
+   "generic": "Bimatoprost With Timolol",
+   "why": "Dec 2026 pharmacist review (check 20). Vizo-PF: bimatoprost + timolol maleate, preservative-free."
+  },
+  "arrowlattim.pdf": {
+   "generic": "Latanoprost With Timolol",
+   "why": "Dec 2026 pharmacist review (check 20). Arrow-Lattim: latanoprost + timolol maleate."
+  },
+  "Duotrav.pdf": {
+   "generic": "Travoprost With Timolol",
+   "why": "Dec 2026 pharmacist review (check 20). DuoTrav: travoprost + timolol."
+  },
+  "zavicefta.pdf": {
+   "generic": "Ceftazidime With Avibactam",
+   "why": "Dec 2026 pharmacist review (check 20). Leaflet: active ingredients ceftazidime and avibactam."
+  },
+  "sofradex.pdf": {
+   "generic": "Dexamethasone With Framycetin With Gramicidin",
+   "why": "Dec 2026 pharmacist review (check 20). Sofradex ear/eye drops: framycetin sulfate, gramicidin, dexamethasone."
+  },
+  "cafergot.pdf": {
+   "generic": "Ergotamine With Caffeine",
+   "why": "Dec 2026 pharmacist review (check 20). Cafergot: ergotamine tartrate + caffeine."
+  },
+  "ferro-f-tab.pdf": {
+   "generic": "Ferrous Fumarate With Folic Acid",
+   "why": "Dec 2026 pharmacist review (check 20). Ferro-F-Tab: ferrous fumarate + folic acid (pregnancy supplement)."
+  },
+  "fucicort.pdf": {
+   "generic": "Fusidic Acid With Betamethasone",
+   "why": "Dec 2026 pharmacist review (check 20). Fucicort cream: fusidic acid + betamethasone valerate."
+  },
+  "kenacomb.pdf": {
+   "generic": "Triamcinolone With Neomycin With Gramicidin With Nystatin",
+   "why": "Dec 2026 pharmacist review (check 20). Leaflet: triamcinolone acetonide, neomycin sulfate, gramicidin, nystatin."
+  },
+  "nurofenplus.pdf": {
+   "generic": "Ibuprofen With Codeine",
+   "why": "Dec 2026 pharmacist review (check 20). Nurofen Plus: ibuprofen + codeine phosphate. Codeine is an opioid: tier 1, not the tier 3 of plain ibuprofen."
+  },
+  "BrufenExtra.pdf": {
+   "generic": "Paracetamol With Ibuprofen",
+   "why": "Dec 2026 pharmacist review (check 20). Brufen Extra: ibuprofen + paracetamol. Same medicine as the existing Paracetamol With Ibuprofen."
+  },
+  "mersynofen.pdf": {
+   "generic": "Paracetamol With Ibuprofen",
+   "why": "Dec 2026 pharmacist review (check 20). Mersynofen: ibuprofen + paracetamol."
+  },
+  "MinimsLidocaineAndFluorescein.pdf": {
+   "generic": "Lidocaine With Fluorescein",
+   "why": "Dec 2026 pharmacist review (check 20). Leaflet: lidocaine hydrochloride monohydrate and fluorescein sodium."
+  },
+  "Phesgo.pdf": {
+   "generic": "Pertuzumab With Trastuzumab",
+   "why": "Dec 2026 pharmacist review (check 20). Leaflet: active ingredients pertuzumab and trastuzumab."
+  },
+  "accuretic.pdf": {
+   "generic": "Quinapril With Hydrochlorothiazide",
+   "why": "Dec 2026 pharmacist review (check 20). Accuretic: quinapril + hydrochlorothiazide."
+  },
+  "dovato.pdf": {
+   "generic": "Dolutegravir With Lamivudine",
+   "why": "Dec 2026 pharmacist review (check 20, after the leaflet refresh). Dovato is dolutegravir 50 mg + lamivudine 300 mg, a complete two-drug HIV regimen."
+  },
+  "LatanoprostTeva.pdf": {
+   "generic": "Latanoprost",
+   "why": "Dec 2026. Latanoprost Teva is single-ingredient latanoprost eye drops. The leaflet was linked to no medicine, and the name Latanoprost was an alias on the latanoprost + timolol combination, so a search for latanoprost found a different product."
+  },
+  "accarb.pdf": {
+   "generic": "Acarbose",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Acarbose for this exact file, and the leaflet names it. New medicine."
+  },
+  "Actilyse.pdf": {
+   "generic": "Alteplase",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Alteplase for this exact file, and the leaflet names it. New medicine."
+  },
+  "advate.pdf": {
+   "generic": "Octocog Alfa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Octocog alfa for this exact file, and the leaflet names it. New medicine."
+  },
+  "afinitor.pdf": {
+   "generic": "Everolimus",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Everolimus for this exact file, and the leaflet names it. New medicine."
+  },
+  "AgrylinShire.pdf": {
+   "generic": "Anagrelide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Anagrelide for this exact file, and the leaflet names it. New medicine."
+  },
+  "Albey.pdf": {
+   "generic": "Bee Venom",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Bee venom for this exact file, and the leaflet names it. New medicine."
+  },
+  "alburex20NZ.pdf": {
+   "generic": "Albumin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Albumin for this exact file, and the leaflet names it. New medicine."
+  },
+  "Alburex5.pdf": {
+   "generic": "Albumin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Albumin for this exact file, and the leaflet names it. New medicine."
+  },
+  "aldurazyme.pdf": {
+   "generic": "Laronidase",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Laronidase for this exact file, and the leaflet names it. New medicine."
+  },
+  "allmercap.pdf": {
+   "generic": "Mercaptopurine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Mercaptopurine for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "Alprolixinf.pdf": {
+   "generic": "Eftrenonacog Alfa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Eftrenonacog alfa for this exact file, and the leaflet names it. New medicine."
+  },
+  "ApoLevodopaCarbidopa.pdf": {
+   "generic": "Carbidopa With Levodopa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Carbidopa + Levodopa for this exact file, and the leaflet names it. New medicine."
+  },
+  "Aprepitant.pdf": {
+   "generic": "Aprepitant",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Aprepitant for this exact file, and the leaflet names it. New medicine."
+  },
+  "Aquipta.pdf": {
+   "generic": "Atogepant",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Atogepant for this exact file, and the leaflet names it. New medicine."
+  },
+  "arrowamitriptyline.pdf": {
+   "generic": "Amitriptyline",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Amitriptyline for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "azonaire.pdf": {
+   "generic": "Mometasone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Mometasone for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "BeclazoneCFCfree.pdf": {
+   "generic": "Beclomethasone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Beclometasone for this exact file, and the leaflet names it. New medicine."
+  },
+  "benzacACgel.pdf": {
+   "generic": "Benzoyl Peroxide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Benzoyl peroxide for this exact file, and the leaflet names it. New medicine."
+  },
+  "BetadineAntisepticLiquidSpray.pdf": {
+   "generic": "Povidone-Iodine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Povidone-iodine for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "BetadineSoreThroatGargle.pdf": {
+   "generic": "Ethanol With Povidone-Iodine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ethanol + Povidone-iodine for this exact file, and the leaflet names it. New medicine."
+  },
+  "betnovate.pdf": {
+   "generic": "Betamethasone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Betamethasone for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "Biktarvy.pdf": {
+   "generic": "Bictegravir With Emtricitabine With Tenofovir",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Bictegravir + Emtricitabine + Tenofovir for this exact file, and the leaflet names it. New medicine."
+  },
+  "biltricide.pdf": {
+   "generic": "Praziquantel",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Praziquantel for this exact file, and the leaflet names it. New medicine."
+  },
+  "bisacodylviatris.pdf": {
+   "generic": "Bisacodyl",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Bisacodyl for this exact file, and the leaflet names it. New medicine."
+  },
+  "breztri.pdf": {
+   "generic": "Budesonide With Formoterol With Glycopyrronium Bromide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Budesonide + Formoterol + Glycopyrronium bromide for this exact file, and the leaflet names it. New medicine."
+  },
+  "CalciumResonium.pdf": {
+   "generic": "Calcium Polystyrene Sulfonate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Calcium polystyrene sulfonate for this exact file, and the leaflet names it. New medicine."
+  },
+  "CarglumicAcid.pdf": {
+   "generic": "Carglumic Acid",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Carglumic acid for this exact file, and the leaflet names it. New medicine."
+  },
+  "cefepimekabi.pdf": {
+   "generic": "Cefepime",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Cefepime for this exact file, and the leaflet names it. New medicine."
+  },
+  "ceftriaxoneDEVA.pdf": {
+   "generic": "Ceftriaxone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ceftriaxone for this exact file, and the leaflet names it. New medicine."
+  },
+  "cefuroxime.pdf": {
+   "generic": "Cefuroxime",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Cefuroxime for this exact file, and the leaflet names it. New medicine."
+  },
+  "cerazette.pdf": {
+   "generic": "Desogestrel",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Desogestrel for this exact file, and the leaflet names it. New medicine."
+  },
+  "cerezyme.pdf": {
+   "generic": "Imiglucerase",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Imiglucerase for this exact file, and the leaflet names it. New medicine."
+  },
+  "CinacalcetDevatis.pdf": {
+   "generic": "Cinacalcet",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Cinacalcet for this exact file, and the leaflet names it. New medicine."
+  },
+  "cipramil.pdf": {
+   "generic": "Citalopram",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Citalopram for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "citanest-dental.pdf": {
+   "generic": "Felypressin With Prilocaine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Felypressin + Prilocaine for this exact file, and the leaflet names it. New medicine."
+  },
+  "clobex.pdf": {
+   "generic": "Clobetasol",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Clobetasol for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "colpermin.pdf": {
+   "generic": "Peppermint Oil",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Peppermint oil for this exact file, and the leaflet names it. New medicine."
+  },
+  "combigan.pdf": {
+   "generic": "Brimonidine With Timolol",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Brimonidine + Timolol for this exact file, and the leaflet names it. New medicine."
+  },
+  "condyline.pdf": {
+   "generic": "Podophyllotoxin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Podophyllotoxin for this exact file, and the leaflet names it. New medicine."
+  },
+  "crinone.pdf": {
+   "generic": "Progesterone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Progesterone for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "Cytarabineinj.pdf": {
+   "generic": "Cytarabine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Cytarabine for this exact file, and the leaflet names it. New medicine."
+  },
+  "daivobet.pdf": {
+   "generic": "Calcipotriol With Betamethasone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Betamethasone + Calcipotriol for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "daivobetoint.pdf": {
+   "generic": "Calcipotriol With Betamethasone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Betamethasone + Calcipotriol for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "Dayvigo.pdf": {
+   "generic": "Lemborexant",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Lemborexant for this exact file, and the leaflet names it. New medicine."
+  },
+  "DifferinCrmGel.pdf": {
+   "generic": "Adapalene",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Adapalene for this exact file, and the leaflet names it. New medicine."
+  },
+  "dortimopt.pdf": {
+   "generic": "Dorzolamide With Timolol",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Dorzolamide + Timolol for this exact file, and the leaflet names it. New medicine."
+  },
+  "dostinex.pdf": {
+   "generic": "Cabergoline",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Cabergoline for this exact file, and the leaflet names it. New medicine."
+  },
+  "dulcolax.pdf": {
+   "generic": "Bisacodyl",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Bisacodyl for this exact file, and the leaflet names it. New medicine."
+  },
+  "dymista.pdf": {
+   "generic": "Azelastine With Fluticasone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Azelastine + Fluticasone for this exact file, and the leaflet names it. New medicine."
+  },
+  "edronax.pdf": {
+   "generic": "Reboxetine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Reboxetine for this exact file, and the leaflet names it. New medicine."
+  },
+  "Elelyso.pdf": {
+   "generic": "Taliglucerase Alfa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Taliglucerase alfa for this exact file, and the leaflet names it. New medicine."
+  },
+  "elidel.pdf": {
+   "generic": "Pimecrolimus",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Pimecrolimus for this exact file, and the leaflet names it. New medicine."
+  },
+  "Eloctateinf.pdf": {
+   "generic": "Efmoroctocog Alfa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Efmoroctocog alfa for this exact file, and the leaflet names it. New medicine."
+  },
+  "EmlaCream.pdf": {
+   "generic": "Lidocaine With Prilocaine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Lidocaine + Prilocaine for this exact file, and the leaflet names it. New medicine."
+  },
+  "EmlaPatch.pdf": {
+   "generic": "Lidocaine With Prilocaine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Lidocaine + Prilocaine for this exact file, and the leaflet names it. New medicine."
+  },
+  "emtriva.pdf": {
+   "generic": "Emtricitabine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Emtricitabine for this exact file, and the leaflet names it. New medicine."
+  },
+  "epclusa.pdf": {
+   "generic": "Sofosbuvir With Velpatasvir",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Sofosbuvir + Velpatasvir for this exact file, and the leaflet names it. New medicine."
+  },
+  "epiduo.pdf": {
+   "generic": "Adapalene With Benzoyl Peroxide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Adapalene + Benzoyl peroxide for this exact file, and the leaflet names it. New medicine."
+  },
+  "Eprex.pdf": {
+   "generic": "Erythropoietin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Erythropoietin for this exact file, and the leaflet names it. New medicine."
+  },
+  "Exemestane.pdf": {
+   "generic": "Exemestane",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Exemestane for this exact file, and the leaflet names it. New medicine."
+  },
+  "Exjade.pdf": {
+   "generic": "Deferasirox",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Deferasirox for this exact file, and the leaflet names it. New medicine."
+  },
+  "ezetimibesandoz.pdf": {
+   "generic": "Ezetimibe",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ezetimibe for this exact file, and the leaflet names it. New medicine."
+  },
+  "faslodex.pdf": {
+   "generic": "Fulvestrant",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Fulvestrant for this exact file, and the leaflet names it. New medicine."
+  },
+  "fasturtec.pdf": {
+   "generic": "Rasburicase",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Rasburicase for this exact file, and the leaflet names it. New medicine."
+  },
+  "feibanf.pdf": {
+   "generic": "Factor VIII Inhibitor Bypassing Fraction",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Factor VIII inhibitor bypassing fraction for this exact file, and the leaflet names it. New medicine."
+  },
+  "fentanylsandoz.pdf": {
+   "generic": "Fentanyl Citrate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Fentanyl for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "FentanySolforinj.pdf": {
+   "generic": "Fentanyl Citrate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Fentanyl for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "ferinject.pdf": {
+   "generic": "Ferric Carboxymaltose",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ferric carboxymaltose for this exact file, and the leaflet names it. New medicine."
+  },
+  "FerricSandoz.pdf": {
+   "generic": "Ferric Carboxymaltose",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ferric carboxymaltose for this exact file, and the leaflet names it. New medicine."
+  },
+  "foban.pdf": {
+   "generic": "Fusidic Acid",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Fusidic acid for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "Frumil.pdf": {
+   "generic": "Amiloride With Furosemide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Amiloride + Furosemide for this exact file, and the leaflet names it. New medicine."
+  },
+  "FulvestrantEverPharma.pdf": {
+   "generic": "Fulvestrant",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Fulvestrant for this exact file, and the leaflet names it. New medicine."
+  },
+  "FulvestrantSandoz.pdf": {
+   "generic": "Fulvestrant",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Fulvestrant for this exact file, and the leaflet names it. New medicine."
+  },
+  "Fungilin.pdf": {
+   "generic": "Amphotericin B",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Amphotericin B for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "fycompa.pdf": {
+   "generic": "Perampanel",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Perampanel for this exact file, and the leaflet names it. New medicine."
+  },
+  "galafold.pdf": {
+   "generic": "Migalastat",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Migalastat for this exact file, and the leaflet names it. New medicine."
+  },
+  "genvoya.pdf": {
+   "generic": "Cobicistat With Elvitegravir With Emtricitabine With Tenofovir",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Cobicistat + Elvitegravir + Emtricitabine + Tenofovir for this exact file, and the leaflet names it. New medicine."
+  },
+  "gliolan.pdf": {
+   "generic": "Aminolevulinic Acid",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Aminolevulinic acid for this exact file, and the leaflet names it. New medicine."
+  },
+  "glucose5percentFreeflexFresenius.pdf": {
+   "generic": "Glucose",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Glucose for this exact file, and the leaflet names it. New medicine."
+  },
+  "glucoseFreseniusKabi.pdf": {
+   "generic": "Glucose",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Glucose for this exact file, and the leaflet names it. New medicine."
+  },
+  "GoserelinTeva108implant.pdf": {
+   "generic": "Goserelin Acetate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Goserelin for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "GoserelinTeva36implant.pdf": {
+   "generic": "Goserelin Acetate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Goserelin for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "humira.pdf": {
+   "generic": "Adalimumab",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Adalimumab for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "ilomedin.pdf": {
+   "generic": "Iloprost",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Iloprost for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "ImatinibAFT400mg.pdf": {
+   "generic": "Imatinib",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Imatinib for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "incruseellipta.pdf": {
+   "generic": "Umeclidinium",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Umeclidinium for this exact file, and the leaflet names it. New medicine."
+  },
+  "Kalydeco.pdf": {
+   "generic": "Ivacaftor",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ivacaftor for this exact file, and the leaflet names it. New medicine."
+  },
+  "KetorolacMedsurge.pdf": {
+   "generic": "Ketorolac",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ketorolac for this exact file, and the leaflet names it. New medicine."
+  },
+  "largactil.pdf": {
+   "generic": "Chlorpromazine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Chlorpromazine for this exact file, and the leaflet names it. New medicine."
+  },
+  "LenalideJuno.pdf": {
+   "generic": "Lenalidomide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Lenalidomide for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "letara.pdf": {
+   "generic": "Letrozole",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Letrozole for this exact file, and the leaflet names it. New medicine."
+  },
+  "letrole.pdf": {
+   "generic": "Letrozole",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Letrozole for this exact file, and the leaflet names it. New medicine."
+  },
+  "Leukeran.pdf": {
+   "generic": "Chlorambucil",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Chlorambucil for this exact file, and the leaflet names it. New medicine."
+  },
+  "levitra.pdf": {
+   "generic": "Vardenafil",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Vardenafil for this exact file, and the leaflet names it. New medicine."
+  },
+  "LevodopaAndCarbidopaOrion.pdf": {
+   "generic": "Carbidopa With Levodopa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Carbidopa + Levodopa for this exact file, and the leaflet names it. New medicine."
+  },
+  "levodopaCarbidopatab.pdf": {
+   "generic": "Carbidopa With Levodopa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Carbidopa + Levodopa for this exact file, and the leaflet names it. New medicine."
+  },
+  "Levonorgestrel1.pdf": {
+   "generic": "Levonorgestrel (Emergency Contraception)",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Levonorgestrel for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "levonorgestrelBNM.pdf": {
+   "generic": "Levonorgestrel (Emergency Contraception)",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Levonorgestrel for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "llevro.pdf": {
+   "generic": "Nepafenac",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Nepafenac for this exact file, and the leaflet names it. New medicine."
+  },
+  "Loceryl Nail Lacquer.pdf": {
+   "generic": "Amorolfine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Amorolfine for this exact file, and the leaflet names it. New medicine."
+  },
+  "lyrica.pdf": {
+   "generic": "Pregabalin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Pregabalin for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "madopar.pdf": {
+   "generic": "Benserazide With Levodopa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Benserazide + Levodopa for this exact file, and the leaflet names it. New medicine."
+  },
+  "Maltofer.pdf": {
+   "generic": "Iron Polymaltose",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Iron polymaltose for this exact file, and the leaflet names it. New medicine."
+  },
+  "maxiclear.pdf": {
+   "generic": "Loratadine With Phenylephrine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Loratadine + Phenylephrine for this exact file, and the leaflet names it. New medicine."
+  },
+  "Maxitroleyeointment.pdf": {
+   "generic": "Dexamethasone With Neomycin With Polymyxin B",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Dexamethasone + Neomycin + Polymyxin for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "menopur75IU.pdf": {
+   "generic": "Menotrophin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Menotrophin for this exact file, and the leaflet names it. New medicine."
+  },
+  "Mersyndol.pdf": {
+   "generic": "Codeine With Doxylamine With Paracetamol",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Codeine + Doxylamine + Paracetamol for this exact file, and the leaflet names it. New medicine."
+  },
+  "Metalyse.pdf": {
+   "generic": "Tenecteplase",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Tenecteplase for this exact file, and the leaflet names it. New medicine."
+  },
+  "Methyldopa.pdf": {
+   "generic": "Methyldopa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Methyldopa for this exact file, and the leaflet names it. New medicine."
+  },
+  "metopirone.pdf": {
+   "generic": "Metyrapone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Metyrapone for this exact file, and the leaflet names it. New medicine."
+  },
+  "Metvix.pdf": {
+   "generic": "Methyl Aminolevulinate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Methyl aminolevulinate for this exact file, and the leaflet names it. New medicine."
+  },
+  "Minimsoxybuprocaine.pdf": {
+   "generic": "Oxybuprocaine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Oxybuprocaine for this exact file, and the leaflet names it. New medicine."
+  },
+  "minirin-inj.pdf": {
+   "generic": "Desmopressin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Desmopressin for this exact file, and the leaflet names it. New medicine."
+  },
+  "minirin-tabs.pdf": {
+   "generic": "Desmopressin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Desmopressin for this exact file, and the leaflet names it. New medicine."
+  },
+  "modafinil.pdf": {
+   "generic": "Modafinil",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Modafinil for this exact file, and the leaflet names it. New medicine."
+  },
+  "monofer.pdf": {
+   "generic": "Ferric Derisomaltose",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ferric derisomaltose for this exact file, and the leaflet names it. New medicine."
+  },
+  "Mozobil.pdf": {
+   "generic": "Plerixafor",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Plerixafor for this exact file, and the leaflet names it. New medicine."
+  },
+  "mycobutin.pdf": {
+   "generic": "Rifabutin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Rifabutin for this exact file, and the leaflet names it. New medicine."
+  },
+  "myozyme.pdf": {
+   "generic": "Alglucosidase Alfa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Alglucosidase alfa for this exact file, and the leaflet names it. New medicine."
+  },
+  "naglazyme.pdf": {
+   "generic": "Galsulfase",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Galsulfase for this exact file, and the leaflet names it. New medicine."
+  },
+  "Neupogen.pdf": {
+   "generic": "Filgrastim",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Filgrastim for this exact file, and the leaflet names it. New medicine."
+  },
+  "neurotabs.pdf": {
+   "generic": "Potassium Iodate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Potassium iodate for this exact file, and the leaflet names it. New medicine."
+  },
+  "Nexviazyme.pdf": {
+   "generic": "Avalglucosidase Alfa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Avalglucosidase alfa for this exact file, and the leaflet names it. New medicine."
+  },
+  "Nifuran.pdf": {
+   "generic": "Nitrofurantoin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Nitrofurantoin for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "NitisinoneDiPharma.pdf": {
+   "generic": "Nitisinone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Nitisinone for this exact file, and the leaflet names it. New medicine."
+  },
+  "Nitrousoxide.pdf": {
+   "generic": "Nitrous Oxide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Nitrous oxide for this exact file, and the leaflet names it. New medicine."
+  },
+  "nivestim.pdf": {
+   "generic": "Filgrastim",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Filgrastim for this exact file, and the leaflet names it. New medicine."
+  },
+  "noralin.pdf": {
+   "generic": "Noradrenaline",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Noradrenaline for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "norvirNewPresentation.pdf": {
+   "generic": "Ritonavir",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ritonavir for this exact file, and the leaflet names it. New medicine."
+  },
+  "NovoSevenRT.pdf": {
+   "generic": "Factor VII",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Factor VII for this exact file, and the leaflet names it. New medicine."
+  },
+  "nucalasolution.pdf": {
+   "generic": "Mepolizumab",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Mepolizumab for this exact file, and the leaflet names it. New medicine."
+  },
+  "odefsey.pdf": {
+   "generic": "Emtricitabine With Rilpivirine With Tenofovir",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Emtricitabine + Rilpivirine + Tenofovir for this exact file, and the leaflet names it. New medicine."
+  },
+  "olbetam.pdf": {
+   "generic": "Acipimox",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Acipimox for this exact file, and the leaflet names it. New medicine."
+  },
+  "omegaven.pdf": {
+   "generic": "Egg Lecithin With Fish Oil With Glycerol",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Egg lecithin + Fish oil + Glycerol for this exact file, and the leaflet names it. New medicine."
+  },
+  "OmeprazoleTeva.pdf": {
+   "generic": "Omeprazole",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Omeprazole for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "oncaspar.pdf": {
+   "generic": "Pegaspargase",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Pegaspargase for this exact file, and the leaflet names it. New medicine."
+  },
+  "onivyde.pdf": {
+   "generic": "Irinotecan",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Irinotecan for this exact file, and the leaflet names it. New medicine."
+  },
+  "Oraqix.pdf": {
+   "generic": "Lidocaine With Prilocaine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Lidocaine + Prilocaine for this exact file, and the leaflet names it. New medicine."
+  },
+  "orkambi.pdf": {
+   "generic": "Ivacaftor With Lumacaftor",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ivacaftor + Lumacaftor for this exact file, and the leaflet names it. New medicine."
+  },
+  "otezla.pdf": {
+   "generic": "Apremilast",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Apremilast for this exact file, and the leaflet names it. New medicine."
+  },
+  "OxbutyninAlchemy.pdf": {
+   "generic": "Oxybutynin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Oxybutynin for this exact file, and the leaflet names it. New medicine."
+  },
+  "Pazopanib.pdf": {
+   "generic": "Pazopanib",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Pazopanib for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "pegasys.pdf": {
+   "generic": "Peginterferon Alfa-2a",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Peginterferon alfa-2a for this exact file, and the leaflet names it. New medicine."
+  },
+  "pelgraz.pdf": {
+   "generic": "Pegfilgrastim",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Pegfilgrastim for this exact file, and the leaflet names it. New medicine."
+  },
+  "PemetrexedAccord.pdf": {
+   "generic": "Pemetrexed",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Pemetrexed for this exact file, and the leaflet names it. New medicine."
+  },
+  "PemetrexedAFT.pdf": {
+   "generic": "Pemetrexed",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Pemetrexed for this exact file, and the leaflet names it. New medicine."
+  },
+  "picoprepOrange.pdf": {
+   "generic": "Citric Acid With Magnesium Carbonate With Sodium Picosulfate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Citric acid + Magnesium carbonate + Sodium picosulfate for this exact file, and the leaflet names it. New medicine."
+  },
+  "PiperacillinAndTazobactamKabi.pdf": {
+   "generic": "Piperacillin With Tazobactam",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Piperacillin + Tazobactam for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "piramalsevoflurane.pdf": {
+   "generic": "Sevoflurane",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Sevoflurane for this exact file, and the leaflet names it. New medicine."
+  },
+  "plegridy.pdf": {
+   "generic": "Peginterferon Beta-1a",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Peginterferon beta-1a for this exact file, and the leaflet names it. New medicine."
+  },
+  "pomalyst.pdf": {
+   "generic": "Pomalidomide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Pomalidomide for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "postinor-1.pdf": {
+   "generic": "Levonorgestrel (Emergency Contraception)",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Levonorgestrel for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "ProchlorperazineMaleateBrownAndBurkBuccal.pdf": {
+   "generic": "Prochlorperazine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Prochlorperazine for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "ProchlorperazineMaleateMaxHealthBuccal.pdf": {
+   "generic": "Prochlorperazine",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Prochlorperazine for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "Pulmozyme.pdf": {
+   "generic": "Dornase Alfa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Dornase alfa for this exact file, and the leaflet names it. New medicine."
+  },
+  "pytazensr.pdf": {
+   "generic": "Dipyridamole",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Dipyridamole for this exact file, and the leaflet names it. New medicine."
+  },
+  "rapamunesoln.pdf": {
+   "generic": "Sirolimus",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Sirolimus for this exact file, and the leaflet names it. New medicine."
+  },
+  "rapamunetab.pdf": {
+   "generic": "Sirolimus",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Sirolimus for this exact file, and the leaflet names it. New medicine."
+  },
+  "rectogesic.pdf": {
+   "generic": "Glyceryl Trinitrate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Glyceryl trinitrate for this exact file, and the leaflet names it. New medicine."
+  },
+  "rejuvenail.pdf": {
+   "generic": "Ciclopirox",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ciclopirox for this exact file, and the leaflet names it. New medicine."
+  },
+  "ResoniumA.pdf": {
+   "generic": "Sodium Polystyrene Sulfonate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Sodium polystyrene sulfonate for this exact file, and the leaflet names it. New medicine."
+  },
+  "revlimid.pdf": {
+   "generic": "Lenalidomide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Lenalidomide for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "revolade.pdf": {
+   "generic": "Eltrombopag",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Eltrombopag for this exact file, and the leaflet names it. New medicine."
+  },
+  "rifadininj.pdf": {
+   "generic": "Rifampicin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Rifampicin for this exact file, and the leaflet names it. New medicine."
+  },
+  "RifadinOral.pdf": {
+   "generic": "Rifampicin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Rifampicin for this exact file, and the leaflet names it. New medicine."
+  },
+  "rifinah150100.pdf": {
+   "generic": "Isoniazid With Rifampicin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Isoniazid + Rifampicin for this exact file, and the leaflet names it. New medicine."
+  },
+  "rilutek.pdf": {
+   "generic": "Riluzole",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Riluzole for this exact file, and the leaflet names it. New medicine."
+  },
+  "rixubis.pdf": {
+   "generic": "Nonacog Gamma",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Nonacog gamma for this exact file, and the leaflet names it. New medicine."
+  },
+  "RocuroniumBromideMedsurge.pdf": {
+   "generic": "Rocuronium",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Rocuronium for this exact file, and the leaflet names it. New medicine."
+  },
+  "sativex.pdf": {
+   "generic": "Cannabidiol With Tetrahydrocannabinol",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Cannabidiol + Tetrahydrocannabinol for this exact file, and the leaflet names it. New medicine."
+  },
+  "seebri.pdf": {
+   "generic": "Glycopyrronium Bromide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Glycopyrronium bromide for this exact file, and the leaflet names it. New medicine."
+  },
+  "Sinemet.pdf": {
+   "generic": "Carbidopa With Levodopa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Carbidopa + Levodopa for this exact file, and the leaflet names it. New medicine."
+  },
+  "SinemetCR.pdf": {
+   "generic": "Carbidopa With Levodopa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Carbidopa + Levodopa for this exact file, and the leaflet names it. New medicine."
+  },
+  "spazmol.pdf": {
+   "generic": "Hyoscine Butylbromide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Hyoscine for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "spinraza.pdf": {
+   "generic": "Nusinersen",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Nusinersen for this exact file, and the leaflet names it. New medicine."
+  },
+  "sublimaze.pdf": {
+   "generic": "Fentanyl Citrate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Fentanyl for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "sugammadexBNM.pdf": {
+   "generic": "Sugammadex Sodium",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Sugammadex for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "SugammadexMedsurge.pdf": {
+   "generic": "Sugammadex Sodium",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Sugammadex for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "symdeko.pdf": {
+   "generic": "Ivacaftor With Tezacaftor",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ivacaftor + Tezacaftor for this exact file, and the leaflet names it. New medicine."
+  },
+  "synagis.pdf": {
+   "generic": "Palivizumab",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Palivizumab for this exact file, and the leaflet names it. New medicine."
+  },
+  "syntometrine.pdf": {
+   "generic": "Ergometrine With Oxytocin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ergometrine + Oxytocin for this exact file, and the leaflet names it. New medicine."
+  },
+  "tepadina.pdf": {
+   "generic": "Thiotepa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Thiotepa for this exact file, and the leaflet names it. New medicine."
+  },
+  "TicagrelorSandoz.pdf": {
+   "generic": "Ticagrelor",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ticagrelor for this exact file, and the leaflet names it. New medicine."
+  },
+  "tobrexdrops.pdf": {
+   "generic": "Tobramycin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Tobramycin for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "tobrexoint.pdf": {
+   "generic": "Tobramycin",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Tobramycin for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "trikafta.pdf": {
+   "generic": "Elexacaftor With Ivacaftor With Tezacaftor",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Elexacaftor + Ivacaftor + Tezacaftor for this exact file, and the leaflet names it. New medicine."
+  },
+  "uptravi.pdf": {
+   "generic": "Selexipag",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Selexipag for this exact file, and the leaflet names it. New medicine."
+  },
+  "urexforte.pdf": {
+   "generic": "Furosemide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Furosemide for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "ursosan.pdf": {
+   "generic": "Ursodeoxycholic Acid",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Ursodeoxycholic acid for this exact file, and the leaflet names it. New medicine."
+  },
+  "Vexazonetabs.pdf": {
+   "generic": "Pioglitazone",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Pioglitazone for this exact file, and the leaflet names it. New medicine."
+  },
+  "vfend.pdf": {
+   "generic": "Voriconazole",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Voriconazole for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "Vimizim.pdf": {
+   "generic": "Elosulfase Alfa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Elosulfase alfa for this exact file, and the leaflet names it. New medicine."
+  },
+  "Vimpattab.pdf": {
+   "generic": "Lacosamide",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Lacosamide for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "VoltarenTab.pdf": {
+   "generic": "Diclofenac Sodium",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Diclofenac for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "Vyalev.pdf": {
+   "generic": "Foscarbidopa With Foslevodopa",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Foscarbidopa + Foslevodopa for this exact file, and the leaflet names it. New medicine."
+  },
+  "WaterforInjectionPfizer.pdf": {
+   "generic": "Water For Injection",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Water for injection for this exact file, and the leaflet names it. New medicine."
+  },
+  "waterinj.pdf": {
+   "generic": "Water For Injection",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Water for injection for this exact file, and the leaflet names it. New medicine."
+  },
+  "waterinjBP.pdf": {
+   "generic": "Water For Injection",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Water for injection for this exact file, and the leaflet names it. New medicine."
+  },
+  "Xenical.pdf": {
+   "generic": "Orlistat",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Orlistat for this exact file, and the leaflet names it. New medicine."
+  },
+  "Zavesca.pdf": {
+   "generic": "Miglustat",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Miglustat for this exact file, and the leaflet names it. New medicine."
+  },
+  "zematop.pdf": {
+   "generic": "Tacrolimus Monohydrate",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Tacrolimus for this exact file, and the leaflet names it. Existing medicine."
+  },
+  "Ziextenzo.pdf": {
+   "generic": "Pegfilgrastim",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Pegfilgrastim for this exact file, and the leaflet names it. New medicine."
+  },
+  "Zinnat.pdf": {
+   "generic": "Cefuroxime",
+   "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Cefuroxime for this exact file, and the leaflet names it. New medicine."
+  }
+ },
+ "document_forms": {
+  "_why": "Dose forms that Medsafe's index gets wrong or states too narrowly for the leaflet it points at. Check 17 finds these by reading the dose text and noticing it contradicts the label; this is where the correction is recorded so it survives a rebuild. Only override when the LEAFLET disagrees with the index - not to tidy a form you dislike.",
+  "capoten.pdf": {
+   "form": "oral_solid",
+   "why": "Indexed as an oral liquid. Capoten is a tablet, and its own dose section says 'Swallow the tablets with a glass of water.'"
+  },
+  "cefalexinsandoz.pdf": {
+   "form": "multiple",
+   "why": "Indexed as an oral liquid, but the leaflet covers BOTH: 'Swallow capsules with a glass of water. If using the suspension, shake the bottle before measuring each dose.' A single form label would hide one of them."
+  },
+  "ZyvoxInj.pdf": {
+   "form": "multiple",
+   "why": "Indexed as an injection, but the dose section describes tablets, oral suspension AND the infusion together, with different figures for each. Tagging it `injection` puts oral doses in an intravenous slot - the exact defect a pharmacist review found in Klacid IV."
+  }
+ },
+ "drop_medicines": {
+  "_why": "Medicine rows with no documents and no answers, left behind by an earlier extraction. They are not harmless: `Passes` carries the brand name `Kemadrin`, so searching Kemadrin returned a medicine called Passes instead of procyclidine.",
+  "Passes": "prose word; held the Kemadrin brand name hostage",
+  "Kemadrin": "a BRAND promoted to a generic in its own right",
+  "Feeling": "Dec 2026 clean-up. prose word",
+  "Wheezing": "Dec 2026 clean-up. prose word",
+  "Longer": "Dec 2026 clean-up. prose word",
+  "Type": "Dec 2026 clean-up. prose word",
+  "Monoclonal": "Dec 2026 clean-up. class word",
+  "Benzoyl": "Dec 2026 clean-up. name fragment",
+  "Insulin": "Dec 2026 clean-up. emptied after the 15 leaflets were split into 7 insulins",
+  "Concentrate": "Dec 2026 clean-up. emptied",
+  "Prostin": "Dec 2026 clean-up. emptied",
+  "Methylprednisolone": "Dec 2026 clean-up. Emptied once Advantan moves; no systemic methylprednisolone leaflet in the corpus.",
+  "Metoprolol": "Dec 2026 shell merge. empty; the name now finds both metoprolol salts (search_names) - succinate (Myloc CR) and tartrate (Apo-Metoprolol, Slow Lopresor, IV) are different products.",
+  "Tenofovir": "Dec 2026 shell merge. empty; the name now finds both tenofovir disoproxil products (search_names)."
+ },
+ "retired_names": {
+  "_why": "Names that were once medicines in this database and must never appear in an answer again. Re-pointing an answer to the right medicine does NOT fix its text: the generator was given the wrong name and wrote it into the prose, so procyclidine's answer still began 'Available is used to treat ... Parkinson's disease' long after its medicine_id was correct. Any answer using one of these as the SUBJECT of a sentence is deleted so generate_answers.py rewrites it, and check 14 fails the build if one comes back.",
+  "names": [
+   "Available",
+   "Investigate",
+   "Takingyourmedicine",
+   "Why Dp-Captopril",
+   "500 Microgram Of Dactinomycin",
+   "Riamcinolone",
+   "Phenoxymethylpenicilin",
+   "Vaccine",
+   "Chloride",
+   "Compound Sodium",
+   "Disodium",
+   "70 Insulin",
+   "Phenytoin Phenytoin Sodium",
+   "Passes",
+   "Amitriptyline Clomipramine",
+   "Spiromax",
+   "Povidone",
+   "Migraine",
+   "Infection",
+   "Hydrochloride",
+   "Testomol",
+   "Wheezing",
+   "Paget",
+   "Concentrate",
+   "Equine",
+   "Intestine",
+   "Information On Imatinib",
+   "Hydrocortisone 1 Natamycin",
+   "50 Nitrous Oxide",
+   "Anastrazole",
+   "Ledipsavir",
+   "Disoproxil",
+   "Feeling",
+   "Longer"
+  ],
+  "_matching": "Subject position only -- the name at the start of the body, or followed by is/are/was/can/may/should/contains/comes/belongs/works/helps, or preceded by Take/Use/Give/Apply/Swallow/Inject. 'Chloride' as a medicine SUBJECT is a bug; 'sodium chloride 0.9%' inside a sentence is not."
+ },
+ "aliases": {
+  "Acetylsalicylic Acid": {
+   "canonical": "Aspirin",
+   "why": "The INN and the name every New Zealander actually uses, for the same drug. Check 13 could not catch this one: it looks for names ONE CHARACTER apart, and these share no spelling at all."
+  },
+  "Ciclosporin": {
+   "canonical": "Cyclosporin",
+   "why": "BAN/INN spelling variant of the same drug. Medsafe uses both across leaflets. Splitting them means a reader searching one spelling misses half the products."
+  },
+  "Oestradiol": {
+   "canonical": "Estradiol",
+   "why": "British spelling of the same hormone. Keep the INN spelling as canonical and carry the British one as a searchable alias."
+  },
+  "Riamcinolone": {
+   "canonical": "Triamcinolone",
+   "why": "Not a spelling variant - a dropped leading T from PDF extraction. There is no such drug as riamcinolone."
+  },
+  "Phenoxymethylpenicilin": {
+   "canonical": "Phenoxymethylpenicillin",
+   "why": "Not a spelling variant - a missing L. There is no such drug as phenoxymethylpenicilin."
+  },
+  "Naloxone": {
+   "canonical": "Naloxone Hydrochloride Dihydrate",
+   "why": "Once the buprenorphine/naloxone tablet moves to its own medicine, the bare name Naloxone holds nothing. It is the same drug as the Nyxoid record under its salt name, so carry it as a searchable alias rather than dropping it - a reader typing the word every New Zealander uses should reach the emergency nasal spray."
+  },
+  "Alphagan": {
+   "canonical": "Brimonidine Tartrate",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Buscopan": {
+   "canonical": "Hyoscine Butylbromide",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Hyoscine": {
+   "canonical": "Hyoscine Butylbromide",
+   "why": "Dec 2026 clean-up. All three leaflets (Gastro-Soothe x2, hyoscine butylbromide) are the butylbromide. NOTE: hyoscine hydrobromide (scopolamine) is a different drug; pharmacist to confirm a bare \"hyoscine\" search should land here."
+  },
+  "Ciproxin": {
+   "canonical": "Ciprofloxacin With Hydrocortisone",
+   "why": "Dec 2026 clean-up. Ciproxin HC otic: ciprofloxacin + hydrocortisone."
+  },
+  "Clomazol": {
+   "canonical": "Clotrimazole",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Clopixol": {
+   "canonical": "Zuclopenthixol",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Dulcolax": {
+   "canonical": "Sodium Picosulfate",
+   "why": "Dec 2026 clean-up. Dulcolax SP drops are sodium picosulfate."
+  },
+  "Flixotide": {
+   "canonical": "Fluticasone",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Fluanxol": {
+   "canonical": "Flupentixol",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Fresofol": {
+   "canonical": "Propofol",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Gardasil": {
+   "canonical": "Human Papillomavirus Vaccine",
+   "why": "Dec 2026 clean-up. Gardasil 9 is 9-valent HPV vaccine."
+  },
+  "Levemir": {
+   "canonical": "Insulin Detemir",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Lovir": {
+   "canonical": "Aciclovir",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Minims Prednisolone": {
+   "canonical": "Prednisolone",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Norimin": {
+   "canonical": "Norethisterone With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Norimin is a combined pill."
+  },
+  "Nyefax": {
+   "canonical": "Nifedipine",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Patanol": {
+   "canonical": "Olopatadine",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Ritalin": {
+   "canonical": "Methylphenidate Hydrochloride",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Sandostatin": {
+   "canonical": "Octreotide",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Sintetica Baclofen": {
+   "canonical": "Baclofen",
+   "why": "Dec 2026 clean-up. Manufacturer name captured with the generic."
+  },
+  "Suboxone": {
+   "canonical": "Buprenorphine With Naloxone",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Tegretol": {
+   "canonical": "Carbamazepine",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Travatan": {
+   "canonical": "Travoprost",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Vamin": {
+   "canonical": "Amino Acids",
+   "why": "Dec 2026 clean-up. Vamin is an IV amino acid solution."
+  },
+  "Zypine": {
+   "canonical": "Olanzapine",
+   "why": "Dec 2026 clean-up. Brand promoted to a generic."
+  },
+  "Anastrazole": {
+   "canonical": "Anastrozole",
+   "why": "Dec 2026 clean-up. Misspelling; the drug is anastrozole."
+  },
+  "Epoprosterol Sodium": {
+   "canonical": "Epoprostenol",
+   "why": "Dec 2026 clean-up. Misspelling carried from the Veletri leaflet; the drug is epoprostenol."
+  },
+  "Follitropin Beta Rch": {
+   "canonical": "Follitropin Beta",
+   "why": "Dec 2026 clean-up. \"Rch\" is a manufacturing suffix, not part of the name."
+  },
+  "Idarucizumab Rch": {
+   "canonical": "Idarucizumab",
+   "why": "Dec 2026 clean-up. \"Rch\" is a manufacturing suffix."
+  },
+  "Information On Imatinib": {
+   "canonical": "Imatinib",
+   "why": "Dec 2026 clean-up. Heading words captured with the name."
+  },
+  "Equine": {
+   "canonical": "Equine Antithymocyte Immunoglobulin",
+   "why": "Dec 2026 clean-up. Atgam: equine antithymocyte immunoglobulin."
+  },
+  "50 Nitrous Oxide": {
+   "canonical": "Nitrous Oxide With Oxygen",
+   "why": "Dec 2026 clean-up. Nitronox is 50% nitrous oxide / 50% oxygen."
+  },
+  "Intestine": {
+   "canonical": "Macrogol With Electrolytes",
+   "why": "Dec 2026 clean-up. Glycoprep Orange is a macrogol bowel prep."
+  },
+  "Disoproxil": {
+   "canonical": "Tenofovir Disoproxil With Emtricitabine",
+   "why": "Dec 2026 clean-up. Salt word read alone; leaflet is tenofovir disoproxil + emtricitabine."
+  },
+  "Salmeterol Fluticasone": {
+   "canonical": "Fluticasone With Salmeterol",
+   "why": "Dec 2026 clean-up. Same combination, one naming convention."
+  },
+  "Fluticasone + Salmeterol": {
+   "canonical": "Fluticasone With Salmeterol",
+   "why": "Dec 2026 clean-up. Same combination, one naming convention."
+  },
+  "Amoxicillin + Clavulanic Acid": {
+   "canonical": "Amoxicillin With Clavulanic Acid",
+   "why": "Dec 2026 clean-up. Same combination, one naming convention."
+  },
+  "Budesonide + Formoterol": {
+   "canonical": "Budesonide With Formoterol",
+   "why": "Dec 2026 clean-up. Same combination, one naming convention."
+  },
+  "Ethinylestradiol + Levonorgestrel": {
+   "canonical": "Levonorgestrel With Ethinylestradiol",
+   "why": "Dec 2026 clean-up. Same combination, one naming convention."
+  },
+  "Trimethoprim + Sulfamethoxazole": {
+   "canonical": "Co-Trimoxazole",
+   "why": "Dec 2026 clean-up. Same combination."
+  },
+  "Losartan Potassium Hydrochlorothiazide": {
+   "canonical": "Losartan With Hydrochlorothiazide",
+   "why": "Dec 2026 clean-up. Combination; naming convention."
+  },
+  "Paracetamol Codeine Phosphate": {
+   "canonical": "Paracetamol With Codeine",
+   "why": "Dec 2026 clean-up. Combination; naming convention."
+  },
+  "Paracetamol Diphenhydramine Hydrochloride": {
+   "canonical": "Paracetamol With Diphenhydramine",
+   "why": "Dec 2026 clean-up. Combination; naming convention."
+  },
+  "Paracetamol Ibuprofen": {
+   "canonical": "Paracetamol With Ibuprofen",
+   "why": "Dec 2026 clean-up. Combination; naming convention. (Maxigesic PE moved to its own 3-drug medicine first.)"
+  },
+  "Hydrocortisone 1 Natamycin": {
+   "canonical": "Hydrocortisone With Natamycin With Neomycin",
+   "why": "Dec 2026 clean-up. Pimafucort: hydrocortisone, natamycin, neomycin. Strength \"1\" captured in the name."
+  },
+  "Dexamethasone Neomycin": {
+   "canonical": "Dexamethasone With Neomycin With Polymyxin B",
+   "why": "Dec 2026 clean-up. Maxitrol has three actives."
+  },
+  "Ledipsavir": {
+   "canonical": "Ledipasvir With Sofosbuvir",
+   "why": "Dec 2026 clean-up. Misspelling; only exists in Harvoni."
+  },
+  "Pibrentasvir": {
+   "canonical": "Glecaprevir With Pibrentasvir",
+   "why": "Dec 2026 clean-up. Only marketed in Maviret."
+  },
+  "Imdevimab": {
+   "canonical": "Casirivimab With Imdevimab",
+   "why": "Dec 2026 clean-up. Only marketed in Ronapreve."
+  },
+  "Velpatasvir": {
+   "canonical": "Sofosbuvir With Velpatasvir With Voxilaprevir",
+   "why": "Dec 2026 clean-up. Only NZ leaflet is Vosevi."
+  },
+  "Voxilaprevir": {
+   "canonical": "Sofosbuvir With Velpatasvir With Voxilaprevir",
+   "why": "Dec 2026 clean-up. Only NZ leaflet is Vosevi."
+  },
+  "Cephalexin Monohydrate": {
+   "canonical": "Cefalexin Monohydrate",
+   "why": "Dec 2026 clean-up. US/old spelling of the same drug."
+  },
+  "Atropine Sulphate": {
+   "canonical": "Atropine Sulfate Monohydrate",
+   "why": "Dec 2026 clean-up. Sulphate/sulfate spelling split."
+  },
+  "Morphine Sulphate": {
+   "canonical": "Morphine Sulfate",
+   "why": "Dec 2026 clean-up. Sulphate/sulfate spelling split."
+  },
+  "Salbutamol Sulphate": {
+   "canonical": "Salbutamol Sulfate",
+   "why": "Dec 2026 clean-up. Sulphate/sulfate spelling split."
+  },
+  "Norethindrone": {
+   "canonical": "Norethisterone",
+   "why": "Dec 2026 clean-up. USAN name for the same drug."
+  },
+  "Codeine": {
+   "canonical": "Codeine Phosphate",
+   "why": "Dec 2026 shell merge. 'Codeine' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Codeine Phosphate; the bare name becomes a searchable name on it."
+  },
+  "Warfarin": {
+   "canonical": "Warfarin Sodium",
+   "why": "Dec 2026 shell merge. 'Warfarin' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Warfarin Sodium; the bare name becomes a searchable name on it."
+  },
+  "Metformin": {
+   "canonical": "Metformin Hydrochloride",
+   "why": "Dec 2026 shell merge. 'Metformin' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Metformin Hydrochloride; the bare name becomes a searchable name on it."
+  },
+  "Bisoprolol": {
+   "canonical": "Bisoprolol Fumarate",
+   "why": "Dec 2026 shell merge. 'Bisoprolol' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Bisoprolol Fumarate; the bare name becomes a searchable name on it."
+  },
+  "Cefalexin": {
+   "canonical": "Cefalexin Monohydrate",
+   "why": "Dec 2026 shell merge. 'Cefalexin' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Cefalexin Monohydrate; the bare name becomes a searchable name on it."
+  },
+  "Cetirizine": {
+   "canonical": "Cetirizine Hydrochloride",
+   "why": "Dec 2026 shell merge. 'Cetirizine' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Cetirizine Hydrochloride; the bare name becomes a searchable name on it."
+  },
+  "Enalapril": {
+   "canonical": "Enalapril Maleate",
+   "why": "Dec 2026 shell merge. 'Enalapril' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Enalapril Maleate; the bare name becomes a searchable name on it."
+  },
+  "Fluoxetine": {
+   "canonical": "Fluoxetine Hydrochloride",
+   "why": "Dec 2026 shell merge. 'Fluoxetine' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Fluoxetine Hydrochloride; the bare name becomes a searchable name on it."
+  },
+  "Loperamide": {
+   "canonical": "Loperamide Hydrochloride",
+   "why": "Dec 2026 shell merge. 'Loperamide' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Loperamide Hydrochloride; the bare name becomes a searchable name on it."
+  },
+  "Montelukast": {
+   "canonical": "Montelukast Sodium",
+   "why": "Dec 2026 shell merge. 'Montelukast' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Montelukast Sodium; the bare name becomes a searchable name on it."
+  },
+  "Terbutaline": {
+   "canonical": "Terbutaline Sulphate",
+   "why": "Dec 2026 shell merge. 'Terbutaline' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Terbutaline Sulphate; the bare name becomes a searchable name on it."
+  },
+  "Timolol": {
+   "canonical": "Timolol Maleate",
+   "why": "Dec 2026 shell merge. 'Timolol' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Timolol Maleate; the bare name becomes a searchable name on it."
+  },
+  "Valproate": {
+   "canonical": "Sodium Valproate",
+   "why": "Dec 2026 shell merge. 'Valproate' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Sodium Valproate; the bare name becomes a searchable name on it."
+  },
+  "Chloramphenicol (Ophthalmic)": {
+   "canonical": "Chloramphenicol",
+   "why": "Dec 2026 shell merge. 'Chloramphenicol (Ophthalmic)' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Chloramphenicol; the bare name becomes a searchable name on it."
+  },
+  "Dexamethasone (Ophthalmic/Otic)": {
+   "canonical": "Dexamethasone",
+   "why": "Dec 2026 shell merge. 'Dexamethasone (Ophthalmic/Otic)' was an empty medicine with no leaflet, so a reader typing the everyday name found nothing to answer from. Its only product family is Dexamethasone; the bare name becomes a searchable name on it."
+  },
+  "Isosorbide Mononitrate": {
+   "canonical": "Isosorbide",
+   "why": "Dec 2026 shell merge. Empty medicine. The corpus's only leaflet is Duride, which IS isosorbide mononitrate, filed under 'Isosorbide'."
+  },
+  "Beclometasone": {
+   "canonical": "Beclomethasone",
+   "why": "Dec 2026 unlinked-leaflet link. Beclazone CFC-free arrived as INN spelling Beclometasone; the existing medicine is Beclomethasone. Same drug (check 13)."
+  }
+ },
+ "search_names": {
+  "_why": "An ingredient name that must keep finding every medicine containing it, after the single-ingredient row it used to belong to was emptied. Read by repair_identity.py (adds the names in place) and extract_identity.py (maps the name to every listed generic on a rebuild). Dec 2026. Also used for single-ingredient rows emptied by the check-20 combination fixes, where no plain leaflet of that ingredient is left in the corpus.",
+  "Ethinylestradiol": [
+   "Desogestrel With Ethinylestradiol",
+   "Drospirenone With Ethinylestradiol",
+   "Levonorgestrel With Ethinylestradiol",
+   "Norethisterone With Ethinylestradiol"
+  ],
+  "Ethinyloestradiol": [
+   "Desogestrel With Ethinylestradiol",
+   "Drospirenone With Ethinylestradiol",
+   "Levonorgestrel With Ethinylestradiol",
+   "Norethisterone With Ethinylestradiol"
+  ],
+  "Atovaquone": [
+   "Atovaquone With Proguanil"
+  ],
+  "Proguanil": [
+   "Atovaquone With Proguanil"
+  ],
+  "Ceftazidime": [
+   "Ceftazidime With Avibactam"
+  ],
+  "Ergotamine": [
+   "Ergotamine With Caffeine"
+  ],
+  "Ergotamine Tartrate": [
+   "Ergotamine With Caffeine"
+  ],
+  "Ferrous Fumarate": [
+   "Ferrous Fumarate With Folic Acid"
+  ],
+  "Lidocaine Hydrochloride Monohydrate": [
+   "Lidocaine With Fluorescein"
+  ],
+  "Metoprolol": [
+   "Metoprolol Succinate",
+   "Metoprolol Tartrate"
+  ],
+  "Tenofovir": [
+   "Tenofovir Disoproxil",
+   "Tenofovir Disoproxil Maleate"
+  ]
+ },
+ "brand_moves": {
+  "_why": "A brand sitting on the wrong medicine, with no leaflet move to carry it (sweep_stale_brands only moves brands whose leaflet is in the Medsafe index). Read by repair_identity.py (moves it now, before alias merges) and extract_identity.py (on a rebuild). Dec 2026.",
+  "Ganfort 0.3/5": {
+   "from": [
+    "Timolol",
+    "Bimatoprost"
+   ],
+   "to": "Bimatoprost With Timolol",
+   "why": "Ganfort is bimatoprost + timolol eye drops - neither plain timolol nor plain bimatoprost. Moved off both (Timolol before it is merged into Timolol Maleate)."
+  },
+  "Cafergot": {
+   "from": "Caffeine",
+   "to": "Ergotamine With Caffeine",
+   "why": "Cafergot is ergotamine + caffeine; its leaflet (now withdrawn) is filed there. Caffeine itself stays as it is."
+  },
+  "Latanoprost": {
+   "from": "Latanoprost With Timolol",
+   "to": "Latanoprost",
+   "why": "The plain ingredient name belongs on the single-ingredient medicine now that it exists; the combination keeps its own brands (Arrow - Lattim / Xalacom-type)."
+  }
+ }
+}
