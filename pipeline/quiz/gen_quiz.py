@@ -158,6 +158,8 @@ def gen_one(med, per_med, model):
     out = []
     rnd = random.Random(med['mid'])
     for q in qs[:per_med]:
+        if isinstance(q.get('section'), str):  # models sometimes echo the label: "[dose]"
+            q['section'] = q['section'].strip().strip('[]').strip()
         probs = gate(q, med['sections'])
         if not probs:  # models put the answer first; spread it over A-D
             order = list(range(4)); rnd.shuffle(order)
@@ -210,13 +212,12 @@ def cmd_apply(a):
     ok = [r for r in rows if r['status'] == 'ok']
     with psycopg.connect(db.dsn()) as conn:
         cur = conn.cursor()
-        for r in ok:
-            cur.execute("""insert into quiz_questions (medicine_id, question, choices, correct_index,
+        cur.executemany("""insert into quiz_questions (medicine_id, question, choices, correct_index,
                              explanation, source_url, source_sections, source_hash, generated_by)
                            values (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                        (r['medicine_id'], r['question'], r['choices'], r['correct_index'],
-                         r['explanation'], r['source_url'], [r['section']], r['source_hash'],
-                         f'{r["model"]}+quiz-v1'))
+                        [(r['medicine_id'], r['question'], r['choices'], r['correct_index'],
+                          r['explanation'], r['source_url'], [r['section']], r['source_hash'],
+                          f'{r["model"]}+quiz-v1') for r in ok])
         print(f'{len(ok)} question(s) inserted, unreviewed (of {len(rows)} lines)')
         conn.commit() if a.commit else conn.rollback()
         print('COMMITTED' if a.commit else 'DRY RUN - rolled back')
