@@ -5,9 +5,17 @@ Medicine Information (CMI) leaflets and load it into Supabase (project
 `tmwdtttwzwjeogtwaiht`). The app never runs these; they run on a PC.
 
 - `run_pipeline.ps1` / `run_pipeline.sh`: full build (parse, identity, generate, validate, load).
-- `run_refresh.ps1` -> `refresh_scheduled.py`: scheduled Medsafe refresh (fetch, apply, regenerate).
+- `refresh_scheduled.py`: weekly Medsafe refresh (fetch, gate, apply, regenerate, flag stale, canary rollback).
+  Runs on GitHub Actions (`.github/workflows/medsafe-refresh.yml`, Sunday 3 am NZDT).
+  `run_refresh.ps1` is the old Task Scheduler wrapper, kept for a manual run on the PC.
+- `state_sync.py`: the refresh's working files (workbook, Medsafe index, leaflet hashes,
+  history, latest report) live in `public.pipeline_state` so Actions runs can pick them up.
+  `python state_sync.py pull` gets them (and the latest report); `push` stores local changes.
+- `quiz/gen_quiz.py`: Learn quiz questions, generated offline from leaflet sections, then
+  `export` / `import` for pharmacist review. Only approved questions are served.
 - `patient_layer/`: patient-facing intents, plain-language rewrite, Healthify links, brand switches.
-- `test_*.py`: unit tests (`python -m pytest pipeline`).
+- `test_*.py`: unit tests (`python test_x.py`; set `PYTHONIOENCODING=utf-8` on Windows).
+- `requirements.txt`: Python packages.
 - `identity_overrides.json`, `safety_fixes.json`: hand-made decisions the scripts read.
 
 Only code and hand-made inputs live here. Downloaded PDFs, spreadsheets, run
