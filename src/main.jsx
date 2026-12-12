@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
+import { Capacitor } from '@capacitor/core';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import './index.css';
@@ -69,7 +70,9 @@ function showUpdatePrompt(onAccept) {
   button.focus();
 }
 
-if ('serviceWorker' in navigator) {
+// The installed app ships its files inside the app and schedules reminders
+// natively, so it needs no service worker.
+if ('serviceWorker' in navigator && !Capacitor.isNativePlatform()) {
   unregisterLegacyWorker();
 
   const updateSW = registerSW({
@@ -78,9 +81,6 @@ if ('serviceWorker' in navigator) {
       showUpdatePrompt(() => updateSW(true));
     },
     onRegisteredSW(swUrl, registration) {
-      // firebase-notifications.js reads this, and falls back to
-      // navigator.serviceWorker.ready if it is absent.
-      if (registration) window.__PILLAI_SW_REG__ = registration;
       console.log('✅ SW registered:', swUrl);
     },
     onRegisterError(err) {

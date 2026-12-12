@@ -2,14 +2,15 @@ import EarnCard from './EarnCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import logo from './assets/pill-ai-logo.png'; // ✅ Updated image import
-import { requestPermissionAndGetToken } from './firebase-notifications';
 import { firebaseEnabled } from './firebase-config';
 import ChatReply from './components/ChatReply.jsx';
 import { useSwipeable } from 'react-swipeable';
 import { LearnCard } from './LearnCard.jsx';
-import { NUDGE_MS } from './notifications/nudgeCopy';
-import { scheduleReminder, cancelReminder } from './notifications/api';
-import { getMessaging, onMessage } from 'firebase/messaging';
+import { NUDGE_MS, buildNudgeTitle, buildNudgeBody } from './notifications/nudgeCopy';
+import {
+  scheduleReminder, cancelReminder, cancelAllReminders, syncReminders,
+  ensureReminderPermission, isNativeApp, onReminderTap,
+} from './notifications/api';
 import CheerSquad from './CheerSquad.jsx';
 import { completeJoin, addSupportEvent } from './utils/firebase-db';
 import Modal from './components/Modal.jsx';
@@ -22,6 +23,7 @@ import IosInstallHint from './IosInstallHint';
 import NameOnboardingModal from './components/NameOnboardingModal.jsx';
 import { listenUserProfile, getCurrentUid } from './utils/firebase-db';
 import { recordDoseTaken, dayKey } from './gamification/actions';
+import { apiUrl } from './apiBase';
 import { getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 
 
@@ -231,7 +233,6 @@ const BCP47 = {
     const toastTimerRef = useRef(null);
     // Guards so we attach each foreground listener exactly once
         const swListenerAttachedRef = useRef(false);
-        const onMessageUnsubRef = useRef(null);
         const chatAbortRef = useRef(null); // aborts an in-flight chat stream
         const answerBoxRef = useRef(null);
 
@@ -311,36 +312,7 @@ function closeModalAndClearHash() {
     toastTimerRef.current = setTimeout(() => setToastVisible(false), TOAST_HIDE_MS);
     }
 
-// Foreground FCM (page path) → show in-app toast
-useEffect(() => {
-  if (onMessageUnsubRef.current) return; // already attached
-  if (!firebaseEnabled) return;
-  try {
-    const messaging = getMessaging();
-
-    const unsub = onMessage(messaging, (payload) => {
-      const title = payload?.data?.title || payload?.notification?.title || 'Pill-AI Reminder';
-      const body  = payload?.data?.body  || payload?.notification?.body  || '';
-
-      console.log('[FG] onMessage payload:', payload);
-      if (document.visibilityState === 'visible') {
-        console.log('[FG] Showing toast from onMessage');
-        showToast(title, body);
-      } else {
-        console.log('[FG] Skipped toast (tab not visible)');
-      }
-    });
-
-    onMessageUnsubRef.current = unsub;
-  } catch (e) {
-    console.warn('[PILL-AI] onMessage unavailable:', e);
-  }
-
-  return () => {
-    try { onMessageUnsubRef.current?.(); } catch {}
-    onMessageUnsubRef.current = null;
-  };
-}, []);
+// (Foreground FCM push removed: reminders are local notifications now.)
 
 useEffect(() => {
   if (!firebaseEnabled) return; // no Firebase project configured yet
@@ -612,23 +584,11 @@ async function checkAndHandleOverdueDoses() {
 
   if (overdueList.length === 0) return;
 
-  const token = await requestPermissionAndGetToken();
-  if (!token) {
-    console.warn('[PILL-AI] No push token; cannot send overdue notifications.');
-    return;
-  }
-
+  // The overdue nudge itself is scheduled on the phone when the reminder is
+  // saved (tag dose:<ISO>:n2) and cancelled when the dose is marked taken, so
+  // nothing is sent from here. This only tells a linked Cheer Squad (if on).
   for (const mainISO of overdueList) {
     try {
-      // Fire an "Overdue" notification ~5s from now so it queues reliably
-      const sendAt = new Date(Date.now() + 2 * 60 * 1000).toISOString();
-      const title = `⏰ Overdue: ${reminderDrug || 'Your medication'}`;
-      const body  = `You missed your scheduled dose. Tap to mark taken or get back on track.`;
-
-await scheduleReminder({
-  token, title, body, sendAt, tag: `dose:${mainISO}:od1`,
-});
-
 // 🆕 also notify supporters (MVP)
 try {
   if (ownerId) {
@@ -686,7 +646,7 @@ async function streamAnswerForText(initialQuestion, options = {}, extra = {}) {
   };
 
   try {
-    const res = await fetch('/api/ask', {
+    const res = await fetch(apiUrl('/api/ask'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -951,26 +911,17 @@ useEffect(() => {
 // The reminder must only ever be set from an explicit user action, using the
 // resolved medicine from med-intent.js — never inferred from answer prose.
 
-    // ✅ Automatically request permission + save push token on app load
+    // Reminders live on the phone: top up what the OS has scheduled, open the
+    // Track tab when a reminder is tapped, and show an in-app toast when a web
+    // reminder fires while the page is open.
     useEffect(() => {
-        const setupNotifications = async () => {
-            const token = await requestPermissionAndGetToken();
-            if (token) {
-                const res = await fetch('/api/savePushToken', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ token }),
-                });
-
-                const result = await res.json();
-                console.log('📦 Push token saved:', result);
-            } else {
-                console.warn('❌ No push token available');
-            }
+        syncReminders().catch((e) => console.warn('[reminders] sync failed', e));
+        const offTap = onReminderTap(() => goToTab('track'));
+        const onFire = (e) => {
+            if (document.visibilityState === 'visible') showToast(e.detail?.title || 'Reminder', e.detail?.body || '');
         };
-        setupNotifications();
+        window.addEventListener('pillai:reminder', onFire);
+        return () => { offTap(); window.removeEventListener('pillai:reminder', onFire); };
     }, []);
 
 // 📡 SW → Page messages (push handled by SW and forwarded via postMessage)
@@ -1366,12 +1317,13 @@ const nextDoseMs = nextDoseTime
                                 setIsCourseComplete(false); // 🔄 Reset progress bar visibility for new reminder
                                 localStorage.removeItem("medsTaken");
 
-                                const token = await requestPermissionAndGetToken();
-
-                                if (!token) {
-                                    alert("❌ Could not get push token. Reminder not saved.");
-                                    return;
+                                const allowed = await ensureReminderPermission();
+                                if (!allowed) {
+                                    alert("Your progress is saved, but reminders are switched off. Allow notifications for Pill-AI in your phone's settings to get reminders.");
                                 }
+
+                                // A new reminder replaces the old one.
+                                await cancelAllReminders();
 
 
                                 const now = new Date();
@@ -1393,7 +1345,6 @@ const nextDoseMs = nextDoseTime
 
   // MAIN reminder
 const main = {
-  token,
   title: `🕒 Pill Reminder: ${reminderDrug}`,
   body: `Take ${reminderDrug} at ${time}`,
   sendAt: mainISO,
@@ -1401,6 +1352,14 @@ const main = {
 };
 remindersToSchedule.push(main);
 mainReminders.push(main);
+
+  // NUDGE if the dose isn't marked taken (cancelled by Meds Taken)
+remindersToSchedule.push({
+  title: buildNudgeTitle(reminderDrug),
+  body: buildNudgeBody(reminderDrug),
+  sendAt: new Date(scheduled.getTime() + NUDGE_MS).toISOString(),
+  tag: `dose:${mainISO}:n2`
+});
 }
     }
   }                                      
@@ -1408,6 +1367,7 @@ mainReminders.push(main);
   for (const r of remindersToSchedule) {
       await scheduleReminder(r);
   }
+  await syncReminders();
 
   // 🧠 Store ONLY main dose times for the app's logic
   const doseTimestamps = mainReminders.map(r => r.sendAt);
@@ -1435,7 +1395,10 @@ try {
 
   console.log("🧠 Stored dose timestamps (main only):", doseTimestamps);
 
-  alert(`✅ ${remindersToSchedule.length} reminders scheduled for ${reminderDrug}`);
+  alert(allowed
+    ? `✅ ${mainReminders.length} reminders set for ${reminderDrug}` +
+      (isNativeApp() ? '' : '. On the web, reminders only appear while Pill-AI is open. Install the Pill-AI app to get them when it is closed.')
+    : `✅ ${mainReminders.length} doses saved for ${reminderDrug} (reminders off)`);
   setShowReminderForm(false);
 } catch (err) {
   console.error("❌ Reminder scheduling error:", err);
@@ -1493,21 +1456,12 @@ try {
                                 onClick={async () => {
                                     if (isCourseComplete || !nextDoseTime) return;
 
-                                const token = await requestPermissionAndGetToken();
-
-// Cancel the main reminder via helper
+// Cancel this dose's reminder and its overdue nudge (both tagged dose:<ISO>:*)
 try {
-  await cancelReminder({ token, timestamp: nextDoseTime.toISOString() });
+  await cancelReminder({ timestamp: nextDoseTime.toISOString() });
+  await syncReminders();
 } catch (err) {
-  console.error("❌ Failed to cancel main reminder:", err);
-}
-
-// Cancel the 2h nudge tied to this dose
-try {
-  const nudgeTs = new Date(new Date(nextDoseTime).getTime() + NUDGE_MS).toISOString();
-  await cancelReminder({ token, timestamp: nudgeTs });
-} catch (err) {
-  console.warn("⚠️ Could not cancel nudge (maybe already delivered).", err);
+  console.error("❌ Failed to cancel this dose's reminders:", err);
 }
 
                                     const takenList = [...takenTimestamps, nextDoseTime.toISOString()];
@@ -1587,26 +1541,8 @@ try {
   <button
     className="cancel-button small"
     onClick={async () => {
-      const token = await requestPermissionAndGetToken();
-
-      if (!token) {
-        alert("❌ Could not get push token. Nothing was cancelled.");
-        return;
-      }
-
       try {
-        const res = await fetch("/api/cancelReminders", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        });
-
-        if (!res.ok) {
-          const txt = await res.text().catch(() => "");
-          console.error("Cancel-all HTTP error:", res.status, txt);
-          alert("❌ Server error while cancelling reminders");
-          return;
-        }
+        await cancelAllReminders();
 
         localStorage.removeItem("activeReminder");
         localStorage.removeItem("doseSchedule");

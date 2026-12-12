@@ -1,8 +1,5 @@
 // functions-v2/index.js
+// Cheer Squad only (parked until v2; off while no Firebase project exists).
+// Medicine reminders no longer use Firebase: they are scheduled on the phone
+// (src/notifications/api.js), so there is no sendReminders job any more.
 export { createInviteCode, redeemInviteCode, removeCheerLink } from './inviteCodes.js';
-
-// sendReminders lives in scheduleReminder.js — the file is misnamed, its own
-// header comment reads "functions-v2/sendReminders.js". It was never exported,
-// which is why no scheduled reminder has ever been delivered. Exporting it
-// deploys the every-1-minute scheduler that drains `scheduledReminders`.
-export { sendReminders } from './scheduleReminder.js';
