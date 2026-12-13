@@ -121,7 +121,14 @@ revoke all on function public.pull_answer(bigint,bigint,text) from public, anon,
 
 -- 5. Weekly beta numbers (owner only). Eval traffic excluded.
 create or replace view public.beta_weekly_stats with (security_invoker = true) as
-select date_trunc('week', q.created_at)::date as week,
+with q as (
+  select date_trunc('week', created_at)::date as week, * from public.question_log where not is_eval
+), f as (
+  select date_trunc('week', created_at)::date as week,
+         count(*) as reports, count(*) filter (where answer_id is not null) as answer_reports
+    from public.feedback group by 1
+)
+select q.week,
        count(*)                                                   as questions,
        count(distinct q.session_hash)                              as sessions,
        round(100.0 * count(*) filter (where q.route in ('answer','ask_form')) / nullif(count(*) filter (where q.medicine_id is not null or q.route in ('no_match','ask_medicine')), 0), 1) as matched_pct,
@@ -129,13 +136,9 @@ select date_trunc('week', q.created_at)::date as week,
        count(*) filter (where q.route = 'emergency')               as emergency,
        count(*) filter (where q.route = 'unavailable')             as unavailable,
        percentile_cont(0.95) within group (order by q.latency_ms)  as p95_ms,
-       (select count(*) from public.feedback f
-         where date_trunc('week', f.created_at) = date_trunc('week', q.created_at)) as reports,
-       round(100.0 * (select count(*) from public.feedback f
-         where date_trunc('week', f.created_at) = date_trunc('week', q.created_at) and f.answer_id is not null)
-         / nullif(count(*) filter (where q.route = 'answer'), 0), 2) as answers_reported_pct
-  from public.question_log q
- where not q.is_eval
- group by 1
- order by 1 desc;
+       coalesce(max(f.reports), 0)                                 as reports,
+       round(100.0 * coalesce(max(f.answer_reports), 0) / nullif(count(*) filter (where q.route = 'answer'), 0), 2) as answers_reported_pct
+  from q left join f on f.week = q.week
+ group by q.week
+ order by q.week desc;
 revoke all on public.beta_weekly_stats from anon, authenticated;
