@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import logo from './assets/pill-ai-logo.png'; // ✅ Updated image import
 import ChatReply from './components/ChatReply.jsx';
+import { betaSession, APP_VERSION } from './beta.js';
 import { useSwipeable } from 'react-swipeable';
 import { LearnCard } from './LearnCard.jsx';
 import { NUDGE_MS, buildNudgeTitle, buildNudgeBody } from './notifications/nudgeCopy';
@@ -551,6 +552,8 @@ async function streamAnswerForText(initialQuestion, options = {}, extra = {}) {
     history: chatHistoryRef.current.slice(-4),
     ...(lastContextRef.current ? { context: lastContextRef.current } : {}),
     ...extra,
+    session: betaSession(),
+    app_version: APP_VERSION,
   };
 
   try {

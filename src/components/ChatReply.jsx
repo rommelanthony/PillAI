@@ -1,6 +1,7 @@
 // Renders one reply from /api/ask. The text is a reviewed answer or a fixed
 // template, shown as plain text (never as HTML). Buttons let the user answer
 // the bot's question (which form, which medicine, which topic) without typing.
+import ReportProblem from './ReportProblem.jsx';
 
 const INTENT_LABELS = {
   used_for: 'What it is used for',
@@ -145,6 +146,8 @@ export default function ChatReply({ reply, onOption, disabled }) {
           </div>
         </div>
       )}
+
+      <ReportProblem key={reply.log_id ?? reply.answer_id ?? reply.text} reply={reply} />
     </div>
   );
 }
