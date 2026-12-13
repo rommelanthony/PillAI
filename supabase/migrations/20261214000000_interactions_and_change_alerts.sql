@@ -1,8 +1,8 @@
--- NOT YET APPLIED. Needs Rommel's OK before it runs on tmwdtttwzwjeogtwaiht.
+-- Applied to project tmwdtttwzwjeogtwaiht on 2026-12-14 (NZ), with Rommel's OK.
 --
 -- 1. Interaction checker: what one medicine's Medsafe leaflet says about
 --    another medicine, quoted word for word. Found offline by
---    pipeline/interactions/gen_interactions.py (no model), and served only
+--    pipeline/gen_interactions.py (no model), and served only
 --    after a pharmacist approves the quote. There is deliberately NO
 --    "serve unreviewed" switch here (unlike the quiz): an unchecked pair is
 --    shown as "not checked yet, ask your pharmacist", never with its text.
@@ -108,4 +108,5 @@ alter table public.medicine_changes enable row level security;
 drop policy if exists "published medicine changes readable" on public.medicine_changes;
 create policy "published medicine changes readable" on public.medicine_changes
   for select using (published);
+revoke all on public.medicine_changes from anon, authenticated;
 grant select on public.medicine_changes to anon, authenticated;
