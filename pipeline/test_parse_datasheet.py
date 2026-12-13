@@ -86,7 +86,7 @@ def test_form_groups():
     cases = {'Tablet': 'oral_solid', 'Film coated tablet': 'oral_solid', 'Solution for injection': 'injection',
              'Powder for injection': 'injection', 'Cream': 'topical', 'Transdermal patch': 'topical',
              'Oral solution': 'oral_liquid', 'Sublingual spray': 'sublingual', 'Eye drops, solution': 'eye_ear',
-             'Nasal spray, solution': 'nasal', 'Concentrate for infusion': 'injection', '': 'unknown'}
+             'Nasal spray, solution': 'nasal', 'Soft gelatin capsule': 'oral_solid', 'Gel': 'topical', 'Concentrate for infusion': 'injection', '': 'unknown'}
     for t, want in cases.items():
         assert form_group_of(t) == want, (t, form_group_of(t), want)
 

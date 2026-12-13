@@ -57,9 +57,10 @@ FORM_RULES = [
     (r'nasal', 'nasal'),
     (r'inhal', 'inhaled'),
     (r'suppositor|pessar|enema|rectal|vaginal', 'rectal_vaginal'),
-    (r'cream|ointment|gel|lotion|patch|transdermal|topical|cutaneous|paint', 'topical'),
     (r'oral (?:solution|liquid|suspension|drops)|syrup|elixir|mixture|for oral suspension|granules', 'oral_liquid'),
+    # before topical: "soft gelatin capsule" is swallowed, not a gel
     (r'tablet|capsule|lozenge|caplet', 'oral_solid'),
+    (r'cream|ointment|\bgel\b|lotion|patch|transdermal|topical|cutaneous|paint', 'topical'),
 ]
 
 
