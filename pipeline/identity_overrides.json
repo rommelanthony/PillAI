@@ -1869,6 +1869,211 @@
    "from": "Latanoprost With Timolol",
    "to": "Latanoprost",
    "why": "The plain ingredient name belongs on the single-ingredient medicine now that it exists; the combination keeps its own brands (Arrow - Lattim / Xalacom-type)."
+  },
+  "DP-Allopurinol": {
+   "from": [],
+   "to": "Allopurinol",
+   "why": "13 Dec 2026 brand fill: Medsafe product database, consent given. No leaflet yet; finds the medicine so the app can say it has no info."
+  },
+  "Ipca-Allopurinol": {
+   "from": [],
+   "to": "Allopurinol",
+   "why": "13 Dec 2026 brand fill: Medsafe product database, consent given. No leaflet yet; finds the medicine so the app can say it has no info."
+  },
+  "Emend": {
+   "from": [],
+   "to": "Aprepitant",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: Emend Tri-pack (MSD), Aprepitant (Alchemy). Same drug and form as the linked aprepitant capsule leaflet."
+  },
+  "Emend Tri-pack": {
+   "from": [],
+   "to": "Aprepitant",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: Emend Tri-pack (MSD), Aprepitant (Alchemy). Same drug and form as the linked aprepitant capsule leaflet."
+  },
+  "Aprepitant Alchemy": {
+   "from": [],
+   "to": "Aprepitant",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: Emend Tri-pack (MSD), Aprepitant (Alchemy). Same drug and form as the linked aprepitant capsule leaflet."
+  },
+  "Tracrium": {
+   "from": [],
+   "to": "Atracurium Besilate",
+   "why": "13 Dec 2026 brand fill: Medsafe product database; Medsurge name from the linked leaflet."
+  },
+  "Atracurium Besilate Medsurge": {
+   "from": [],
+   "to": "Atracurium Besilate",
+   "why": "13 Dec 2026 brand fill: Medsafe product database; Medsurge name from the linked leaflet."
+  },
+  "No Doz": {
+   "from": [],
+   "to": "Caffeine",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: single-ingredient caffeine tablets."
+  },
+  "Caspofungin Alchemy": {
+   "from": [],
+   "to": "Caspofungin",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index and product database: Caspofungin (Alchemy)."
+  },
+  "DBL Cytarabine": {
+   "from": [],
+   "to": "Cytarabine",
+   "why": "13 Dec 2026 brand fill: Medsafe product database (Pfizer)."
+  },
+  "Cosmegen": {
+   "from": [],
+   "to": "Dactinomycin",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index: leaflet Cosmegen.pdf."
+  },
+  "Dapsone Link": {
+   "from": [],
+   "to": "Dapsone",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index (Dapsone (Link)) and product database (Dapsomed, Medsurge)."
+  },
+  "Dapsomed": {
+   "from": [],
+   "to": "Dapsone",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index (Dapsone (Link)) and product database (Dapsomed, Medsurge)."
+  },
+  "Visanne": {
+   "from": [],
+   "to": "Dienogest",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: single-ingredient dienogest (Bayer). No leaflet yet."
+  },
+  "Droleptan": {
+   "from": [],
+   "to": "Droperidol",
+   "why": "13 Dec 2026 brand fill: Medsafe product database; Medsurge name from the linked leaflet."
+  },
+  "Droperidol Panpharma": {
+   "from": [],
+   "to": "Droperidol",
+   "why": "13 Dec 2026 brand fill: Medsafe product database; Medsurge name from the linked leaflet."
+  },
+  "Droperidol Medsurge": {
+   "from": [],
+   "to": "Droperidol",
+   "why": "13 Dec 2026 brand fill: Medsafe product database; Medsurge name from the linked leaflet."
+  },
+  "Esmolol Hydrochloride Medsurge": {
+   "from": [],
+   "to": "Esmolol Hydrochloride",
+   "why": "13 Dec 2026 brand fill: Linked leaflet name; Medsafe product database sponsor Medsurge."
+  },
+  "Irbesartan Medsurge": {
+   "from": [],
+   "to": "Irbesartan",
+   "why": "13 Dec 2026 brand fill: Names of the two linked Medsafe leaflets."
+  },
+  "Irbesartan Medicianz": {
+   "from": [],
+   "to": "Irbesartan",
+   "why": "13 Dec 2026 brand fill: Names of the two linked Medsafe leaflets."
+  },
+  "Lisinopril Teva": {
+   "from": [],
+   "to": "Lisinopril",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: Lisinopril (Teva). No leaflet yet."
+  },
+  "Losartan Actavis": {
+   "from": [],
+   "to": "Losartan",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: single-ingredient losartan. Kept off the losartan + HCTZ combination."
+  },
+  "Mirtazapine Noumed": {
+   "from": [],
+   "to": "Mirtazapine",
+   "why": "13 Dec 2026 brand fill: Linked leaflet name; Medsafe product database sponsor Noumed."
+  },
+  "Drixine": {
+   "from": [],
+   "to": "Oxymetazoline",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: single-ingredient oxymetazoline nasal sprays."
+  },
+  "Vicks Sinex": {
+   "from": [],
+   "to": "Oxymetazoline",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: single-ingredient oxymetazoline nasal sprays."
+  },
+  "Dimetapp 12 Hour Nasal Spray": {
+   "from": [],
+   "to": "Oxymetazoline",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: single-ingredient oxymetazoline nasal sprays."
+  },
+  "Sudafed Nasal Decongestant Spray": {
+   "from": [],
+   "to": "Oxymetazoline",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: single-ingredient oxymetazoline nasal sprays."
+  },
+  "Span-K": {
+   "from": [],
+   "to": "Potassium Chloride",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: oral slow-release potassium chloride."
+  },
+  "Sudafed Sinus and Nasal Decongestant": {
+   "from": [],
+   "to": "Pseudoephedrine",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: single-ingredient pseudoephedrine."
+  },
+  "Zantac": {
+   "from": [],
+   "to": "Ranitidine",
+   "why": "13 Dec 2026 brand fill: Medsafe product database still lists Zantac as consent given."
+  },
+  "Lamisil": {
+   "from": [],
+   "to": "Terbinafine",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: single-ingredient terbinafine."
+  },
+  "Deolate": {
+   "from": [],
+   "to": "Terbinafine",
+   "why": "13 Dec 2026 brand fill: Medsafe product database: single-ingredient terbinafine."
+  },
+  "Kemadrin": {
+   "from": [],
+   "to": "Procyclidine",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index: leaflet Kemadrin.pdf. Lost when the junk medicine named Kemadrin was dropped."
+  },
+  "OncoTICE": {
+   "from": [],
+   "to": "BCG",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index: leaflet oncotice.pdf (bladder cancer BCG). BCG Vaccine AJV (TB vaccine) deliberately NOT added."
+  },
+  "Boostrix": {
+   "from": [],
+   "to": "Diphtheria-Tetanus-Pertussis Vaccine",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index: leaflet boostrix.pdf."
+  },
+  "Engerix-B": {
+   "from": [],
+   "to": "Hepatitis B Vaccine",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index: Engerix-B leaflets."
+  },
+  "Havrix": {
+   "from": [],
+   "to": "Hepatitis A Vaccine",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index: Havrix 1440 vaccine, Havrix Junior."
+  },
+  "Havrix 1440": {
+   "from": [],
+   "to": "Hepatitis A Vaccine",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index: Havrix 1440 vaccine, Havrix Junior."
+  },
+  "Havrix Junior": {
+   "from": [],
+   "to": "Hepatitis A Vaccine",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index: Havrix 1440 vaccine, Havrix Junior."
+  },
+  "Trinomia": {
+   "from": [],
+   "to": "Aspirin With Atorvastatin With Ramipril",
+   "why": "13 Dec 2026 brand fill: Medsafe leaflet trinomia.pdf (now withdrawn; answers already stale)."
+  },
+  "Oxytocin Apotex": {
+   "from": [],
+   "to": "Oxytocin",
+   "why": "13 Dec 2026 brand fill: Medsafe CMI index: Oxytocin APOTEX (linked leaflet)."
   }
  }
 }
