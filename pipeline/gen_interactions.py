@@ -32,7 +32,7 @@ import db  # noqa: E402
 import hashlib  # noqa: E402
 from interaction_mentions import Names, candidates, qhash, squash  # noqa: E402
 
-GENERATED_BY = 'interaction-mentions-v1'
+GENERATED_BY = 'interaction-mentions-v2'
 CLASSES = os.path.join(HERE, 'interaction_classes.json')
 
 
@@ -71,7 +71,7 @@ def cmd_sync(a):
         for d in docs:
             h = leaflet_hash(d['text'])
             d['hash'] = h
-            for c in candidates(d['text'], d['mid'], lex):
+            for c in candidates(d['text'], d['mid'], lex, d['url'].rsplit('/', 1)[-1]):
                 rows.append(dict(c, leaflet_medicine_id=d['mid'], document_id=d['id'],
                                  source_url=d['url'], source_hash=h, quote_hash=qhash(c['quote'])))
         if a.report_only:

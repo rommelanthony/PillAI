@@ -1,15 +1,228 @@
 {
-  "_note": "Drug-class phrases that Medsafe leaflets use in their 'other medicines' lists, and the medicines (base keys, salts dropped) each one covers. DRAFT: written by Claude on 14 Dec 2026, NOT checked. gen_interactions.py ignores every entry until a pharmacist sets approved to true (and adds their name to approved_by). The phrase is a Python regex, matched case-insensitively.",
-  "classes": [
-    {"phrase": "non-?steroidal anti-?\\s?inflammatory|\\bNSAIDs?\\b", "members": ["ibuprofen", "diclofenac", "naproxen", "celecoxib", "meloxicam", "etoricoxib", "ketoprofen", "mefenamic-acid", "indometacin", "tenoxicam", "sulindac"], "approved": false, "approved_by": null},
-    {"phrase": "\\bSSRIs?\\b|selective serotonin (?:re-?uptake|reuptake) inhibitors?", "members": ["sertraline", "citalopram", "escitalopram", "fluoxetine", "paroxetine", "fluvoxamine"], "approved": false, "approved_by": null},
-    {"phrase": "\\bMAOIs?\\b|monoamine oxidase inhibitors?", "members": ["phenelzine", "tranylcypromine", "moclobemide", "selegiline", "rasagiline"], "approved": false, "approved_by": null},
-    {"phrase": "anticoagulants?|blood[- ]thinn(?:er|ers|ing medicines?)", "members": ["warfarin", "dabigatran", "rivaroxaban", "apixaban", "enoxaparin", "heparin"], "approved": false, "approved_by": null},
-    {"phrase": "\\bopioids?\\b|opioid (?:pain ?killers|analgesics)|narcotic (?:pain ?killers|analgesics)", "members": ["morphine", "oxycodone", "codeine", "tramadol", "fentanyl", "methadone", "buprenorphine", "tapentadol", "dihydrocodeine", "pethidine"], "approved": false, "approved_by": null},
-    {"phrase": "benzodiazepines?", "members": ["diazepam", "lorazepam", "clonazepam", "temazepam", "triazolam", "alprazolam", "midazolam", "nitrazepam", "oxazepam"], "approved": false, "approved_by": null},
-    {"phrase": "\\bACE inhibitors?\\b|angiotensin[- ]converting enzyme inhibitors?", "members": ["cilazapril", "enalapril", "lisinopril", "perindopril", "quinapril", "ramipril", "captopril", "trandolapril"], "approved": false, "approved_by": null},
-    {"phrase": "potassium[- ]sparing diuretics?", "members": ["amiloride", "spironolactone", "eplerenone", "triamterene"], "approved": false, "approved_by": null},
-    {"phrase": "\\bstatins?\\b|HMG-?CoA reductase inhibitors?", "members": ["atorvastatin", "simvastatin", "rosuvastatin", "pravastatin", "fluvastatin"], "approved": false, "approved_by": null},
-    {"phrase": "macrolide antibiotics?", "members": ["erythromycin", "clarithromycin", "azithromycin", "roxithromycin"], "approved": false, "approved_by": null}
-  ]
+ "_note": "Drug-class phrases that Medsafe leaflets use in their 'other medicines' lists, and the medicines (base keys, salts dropped) each one covers. DRAFT: written by Claude on 14 Dec 2026, NOT checked. gen_interactions.py ignores every entry until a pharmacist sets approved to true (and adds their name to approved_by). The phrase is a Python regex, matched case-insensitively. 14 Dec pre-review: added potassium, sleeping tablets, antidepressants, diuretics, ARBs, antifungals; these cover most of the high-risk pairs the name-only scan missed (opioid + benzodiazepine, NSAID + ACE inhibitor/ARB/diuretic, MAOI + antidepressant, potassium-sparing diuretic + potassium).",
+ "classes": [
+  {
+   "phrase": "non-?steroidal anti-?\\s?inflammatory|\\bNSAIDs?\\b",
+   "members": [
+    "ibuprofen",
+    "diclofenac",
+    "naproxen",
+    "celecoxib",
+    "meloxicam",
+    "etoricoxib",
+    "ketoprofen",
+    "mefenamic-acid",
+    "indometacin",
+    "tenoxicam",
+    "sulindac"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "\\bSSRIs?\\b|selective serotonin (?:re-?uptake|reuptake) inhibitors?",
+   "members": [
+    "sertraline",
+    "citalopram",
+    "escitalopram",
+    "fluoxetine",
+    "paroxetine",
+    "fluvoxamine"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "\\bMAOIs?\\b|monoamine oxidase inhibitors?",
+   "members": [
+    "phenelzine",
+    "tranylcypromine",
+    "moclobemide",
+    "selegiline",
+    "rasagiline"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "anticoagulants?|blood[- ]thinn(?:er|ers|ing medicines?)",
+   "members": [
+    "warfarin",
+    "dabigatran",
+    "rivaroxaban",
+    "apixaban",
+    "enoxaparin",
+    "heparin"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "\\bopioids?\\b|opioid (?:pain ?killers|analgesics)|narcotic (?:pain ?killers|analgesics)",
+   "members": [
+    "morphine",
+    "oxycodone",
+    "codeine",
+    "tramadol",
+    "fentanyl",
+    "methadone",
+    "buprenorphine",
+    "tapentadol",
+    "dihydrocodeine",
+    "pethidine"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "benzodiazepines?",
+   "members": [
+    "diazepam",
+    "lorazepam",
+    "clonazepam",
+    "temazepam",
+    "triazolam",
+    "alprazolam",
+    "midazolam",
+    "nitrazepam",
+    "oxazepam"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "\\bACE inhibitors?\\b|angiotensin[- ]converting enzyme inhibitors?",
+   "members": [
+    "cilazapril",
+    "enalapril",
+    "lisinopril",
+    "perindopril",
+    "quinapril",
+    "ramipril",
+    "captopril",
+    "trandolapril"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "potassium[- ]sparing diuretics?",
+   "members": [
+    "amiloride",
+    "spironolactone",
+    "eplerenone",
+    "triamterene"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "\\bstatins?\\b|HMG-?CoA reductase inhibitors?",
+   "members": [
+    "atorvastatin",
+    "simvastatin",
+    "rosuvastatin",
+    "pravastatin",
+    "fluvastatin"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "macrolide antibiotics?",
+   "members": [
+    "erythromycin",
+    "clarithromycin",
+    "azithromycin",
+    "roxithromycin"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "potassium supplements?|potassium chloride|salt substitutes?",
+   "members": [
+    "potassium"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "sleeping (?:tablets|pills|medicines)|sedatives?|tranquill?i[sz]ers?|medicines? (?:used )?(?:to help you sleep|for sleep)",
+   "members": [
+    "diazepam",
+    "lorazepam",
+    "clonazepam",
+    "temazepam",
+    "triazolam",
+    "nitrazepam",
+    "oxazepam",
+    "zopiclone",
+    "zolpidem"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "antidepressants?|medicines? (?:used )?(?:to treat|for) depression",
+   "members": [
+    "sertraline",
+    "citalopram",
+    "escitalopram",
+    "fluoxetine",
+    "paroxetine",
+    "venlafaxine",
+    "amitriptyline",
+    "nortriptyline",
+    "mirtazapine",
+    "moclobemide",
+    "phenelzine",
+    "tranylcypromine",
+    "vortioxetine",
+    "duloxetine"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "diuretics?|fluid tablets|water (?:tablets|pills)",
+   "members": [
+    "furosemide",
+    "bendroflumethiazide",
+    "hydrochlorothiazide",
+    "chlortalidone",
+    "indapamide",
+    "spironolactone",
+    "amiloride",
+    "bumetanide",
+    "metolazone"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "angiotensin(?: II)? receptor (?:blockers?|antagonists?)|\\bARBs?\\b|sartans?",
+   "members": [
+    "losartan",
+    "candesartan",
+    "irbesartan",
+    "valsartan",
+    "telmisartan"
+   ],
+   "approved": false,
+   "approved_by": null
+  },
+  {
+   "phrase": "antifungals?|azole antifungals?",
+   "members": [
+    "fluconazole",
+    "itraconazole",
+    "ketoconazole",
+    "voriconazole",
+    "posaconazole"
+   ],
+   "approved": false,
+   "approved_by": null
+  }
+ ]
 }

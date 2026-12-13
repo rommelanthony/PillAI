@@ -110,6 +110,32 @@ def test_passages_stop_at_next_heading():
     assert 'Take it with water' not in joined
 
 
+MOTILIUM = """Do not take MOTILIUM if:
+• you have an allergy to MOTILIUM, or any of the ingredients.
+• you have problems with your heart, including abnormal heart beat
+• an antibiotic, such as erythromycin
+Before you start to take it
+Tell your doctor if you have an allergy to penicillin.
+"""
+
+
+def test_contraindication_list_is_read():
+    meds = MEDS + [(20, 'domperidone', 'Domperidone'), (21, 'erythromycin', 'Erythromycin')]
+    rows = candidates(MOTILIUM, 20, Names(meds, NAMES))
+    assert [r['other_medicine_id'] for r in rows] == [21]
+    assert 'Do not take MOTILIUM if' in rows[0]['quote']
+
+
+def test_condition_words_and_own_product_skipped():
+    meds = MEDS + [(30, 'nicotine', 'Nicotine'), (31, 'lithium-carbonate', 'Lithium Carbonate'), (32, 'fluticasone', 'Fluticasone')]
+    names = NAMES + [(32, 'Rexair', 'brand')]
+    n = Names(meds, names)
+    text = ('Taking other medicines\nThese include:\n• bupropion, a medicine for nicotine dependence\n'
+            '• lithium, used for mood\n• Rexair Inhaler\n')
+    got = {r['other_medicine_id'] for r in candidates(text, 1, n, 'rexair.pdf')}
+    assert got == {31}, got
+
+
 if __name__ == '__main__':
     for name, fn in list(globals().items()):
         if name.startswith('test_'):

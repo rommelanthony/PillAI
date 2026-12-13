@@ -28,7 +28,10 @@ import unicodedata
 START = re.compile(
     r'taking other medicines|other medicines\b|may interfere with|interfere with|'
     r'\binteract(?:s|ions?)?\b|affect how .{0,60}?works|may be affected by|'
-    r'should not be (?:taken|used) with|do not (?:take|use) .{0,40}? with',
+    r'should not be (?:taken|used) with|do not (?:take|use) .{0,40}? with|'
+    # contraindication lists: "Do not take MOTILIUM if: ... an antibiotic,
+    # such as erythromycin" (missed before 14 Dec, the most serious kind)
+    r'\b(?:do|must) not (?:take|use|have|be given)\b[^\n]{0,60}?\bif\b',
     re.I)
 # A line that clearly starts something else ends the passage.
 STOP_LINE = re.compile(
@@ -37,14 +40,15 @@ STOP_LINE = re.compile(
     r'what (?:is|are) .{0,40}used for|side effects|storage|product description|'
     r'pregnan|breast-?feeding|driving or using|use in children|'
     r'\d+\.\s+(?:how|what|are there|while|side|storage|product|before)|'
-    r'what should i know|using |taking [a-z]+ for the first time)', re.I)
-MAX_LINES = 70
-BULLET = re.compile(r'^\s*(?:[•●▪◦·*]|-\s|o\s|o$|\d+[.)]\s)')
+    r'what should i know|using |taking [a-z]+ for the first time|before you start to (?:take|use) (?:it|\w+)\s*$)', re.I)
+MAX_LINES = 160  # long lists (voriconazole: 120+ lines) must not be cut off
+BULLET = re.compile(r'^\s*(?:[−–•●▪◦·*]|-\s|o\s|o$|\d+[.)]\s)')
 
 SALTS = set(('hydrochloride hcl sodium potassium calcium magnesium phosphate sulfate sulphate '
              'maleate fumarate tartrate succinate monohydrate dihydrate trihydrate hemihydrate besylate besilate '
              'mesylate mesilate citrate acetate hyclate bromide hydrobromide nitrate lactate gluconate '
-             'dipropionate propionate valerate disodium dihydrochloride embonate pamoate oxalate').split())
+             'dipropionate propionate valerate disodium dihydrochloride embonate pamoate oxalate '
+             'carbonate bicarbonate chloride').split())  # lithium-carbonate -> "lithium"
 
 # Never a medicine name on its own here: the chat engine's stop list
 # (api/_lib/engine.js STOP: brands that are English words, junk corpus names)
@@ -64,7 +68,7 @@ diabetes asthma sleep sleeping anxiety depression antibiotic antibiotics antidep
 painkillers blue white pink red yellow green orange big small new old other some include including such
 alcohol food foods vitamin vitamins supplement supplements herbal remedies juice doctor pharmacist relief
 allergy hayfever antacid antacids laxative laxatives contraceptive contraceptives steroid steroids
-hormone hormones""".split())
+hormone hormones medicianz glucose intestine lactose galactose""".split())  # Medicianz: a maker's prefix
 
 MIN_LEN = 4
 
@@ -115,6 +119,12 @@ def passages(text):
             ln = lines[j]
             if ln.strip() and STOP_LINE.match(ln.strip()):
                 break
+            # a new lead-in ("Some medicines may interfere with ...") starts
+            # its own passage, so it isn't glued onto the last bullet
+            prev = next((b.strip() for b in reversed(block) if b.strip()), '')
+            if (ln.strip() and not BULLET.match(ln) and START.search(ln)
+                    and re.search(r'[.:;!?]$', prev) and any(BULLET.match(b) for b in block)):
+                break
             block.append(ln)
             j += 1
         lead, items = split_items(block)
@@ -136,8 +146,19 @@ def split_items(block):
                 items.append(squash(' '.join(cur)))
             rest = BULLET.sub('', ln, count=1).strip()
             cur = [rest] if rest else []
-        elif seen_bullet and cur is not None:
-            cur.append(ln.strip())
+        elif seen_bullet:
+            t = ln.strip()
+            prev = cur[-1] if cur else ''
+            # A capitalised line after a finished sentence is not this
+            # bullet's wrapped text: it starts a paragraph of its own.
+            new_para = t[:1].isupper() and re.search(r'[.!?]$', prev)
+            if cur and new_para:
+                items.append(squash(' '.join(cur)))
+                cur = [t]  # a new paragraph: its own item
+            elif cur is not None:
+                cur.append(t)
+            else:
+                cur = [t]
         else:
             lead.append(ln.strip())
     if cur:
@@ -229,13 +250,31 @@ def quote_in_text(quote, text):
     return all(squash(p) in t for p in quote.split(' … ') if p.strip())
 
 
-def candidates(text, leaflet_mid, names):
-    """[{other_medicine_id, quote, matched_term, match_kind}] for one leaflet."""
+ALLERGY = re.compile(r'allergic\b|allerg(?:y|ies) to\b|have (?:had )?an? allerg|hypersensitiv', re.I)
+# "medicines for nicotine dependence" names a condition, not nicotine.
+NOT_THE_MEDICINE = re.compile(r'^\s*(?:dependence|addiction|withdrawal|replacement therapy)\b')
+
+
+def candidates(text, leaflet_mid, names, filename=''):
+    """[{other_medicine_id, quote, matched_term, match_kind}] for one leaflet.
+    filename: the leaflet's file name. A term inside it is the leaflet's own
+    product (Rexair's leaflet naming "Rexair" filed under another medicine)."""
     leaflet_mid = int(leaflet_mid)
+    own = normalize(re.sub(r'\.pdf$', '', filename or '', flags=re.I)).replace(' ', '')
     found = {}
     for lead, items in passages(text):
+        if ALLERGY.search(lead):
+            continue  # "Do not take it if you have an allergy to: ..." lists allergies
         for it in items:
+            if ALLERGY.search(it):
+                continue  # "allergic to penicillin" is an allergy line, not an interaction
+            norm_it = normalize(it)
             for term, ids, kind in names.find(it):
+                if own and len(term) >= 4 and term.replace(' ', '') in own:
+                    continue
+                at = norm_it.find(term)
+                if kind == 'name' and at >= 0 and NOT_THE_MEDICINE.match(norm_it[at + len(term):]):
+                    continue
                 for oid in ids:
                     if oid == leaflet_mid or names.same_medicine(oid, leaflet_mid):
                         continue

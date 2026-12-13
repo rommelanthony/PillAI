@@ -21,7 +21,7 @@ export const MAX_MEDICINES = 20;
 const SALTS = new Set(('hydrochloride hcl sodium potassium calcium magnesium phosphate sulfate sulphate ' +
   'maleate fumarate tartrate succinate monohydrate dihydrate trihydrate hemihydrate besylate besilate ' +
   'mesylate mesilate citrate acetate hyclate bromide hydrobromide nitrate lactate gluconate ' +
-  'dipropionate propionate valerate disodium dihydrochloride embonate pamoate oxalate').split(' '));
+  'dipropionate propionate valerate disodium dihydrochloride embonate pamoate oxalate carbonate bicarbonate chloride').split(' '));
 
 function baseKey(key) {
   const parts = String(key || '').split('-');
