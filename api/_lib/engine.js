@@ -716,9 +716,23 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
   const date = doc.cmi_version_date || (doc.fetched_at ? String(doc.fetched_at).slice(0, 10) : null);
   const draft = !row.reviewed_at;
   const note = T.translationNote(lang !== slot.lang ? lang : 'en');
-  const sourceLine = `Source: Medsafe Consumer Medicine Information (${doc.source_filename || 'leaflet'}), ${doc.cmi_version_date ? 'dated ' + doc.cmi_version_date : 'retrieved ' + date}.`;
+  // A medicine with no consumer leaflet may be answered from its Medsafe Data
+  // Sheet (the document written for doctors and pharmacists). Say so, every
+  // time, and say whether our pharmacist has checked the wording.
+  const isDataSheet = doc.source_type === 'datasheet';
+  const fileLabel = (doc.source_filename || '').replace(/^DS_/, '') || (isDataSheet ? 'data sheet' : 'leaflet');
+  const dated = doc.cmi_version_date ? 'dated ' + doc.cmi_version_date : 'retrieved ' + date;
+  const sourceLine = isDataSheet
+    ? `Source: Medsafe Data Sheet (${fileLabel}), ${dated}. There is no consumer leaflet for this medicine, so this was written in plain words from the document for health professionals.`
+    : `Source: Medsafe Consumer Medicine Information (${fileLabel}), ${dated}.`;
+  const dsLabel = isDataSheet
+    ? (row.reviewed_at
+      ? 'This comes from the Medsafe data sheet and has been checked by our pharmacist.'
+      : 'This hasn’t been checked by our pharmacist yet. It comes from the Medsafe data sheet, so please check with your pharmacist or doctor before acting on it.')
+    : null;
   const text = [
     draft ? '[UNREVIEWED DRAFT: staging only, not checked by a pharmacist]' : null,
+    dsLabel,
     row.body.trim(),
     note || null,
     sourceLine,
@@ -730,7 +744,8 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
     medicine_key: keyOf(slot.medicine_id), intent, form_group: form, answer_id: slot.id,
     source: {
       url: slot.source_url, filename: doc.source_filename || null, date,
-      date_kind: doc.cmi_version_date ? 'leaflet' : 'retrieved',
+      date_kind: doc.cmi_version_date ? (isDataSheet ? 'data_sheet' : 'leaflet') : 'retrieved',
+      kind: isDataSheet ? 'data_sheet' : 'cmi',
       reviewed_at: row.reviewed_at || null,
     },
     draft, lang: slot.lang, text,

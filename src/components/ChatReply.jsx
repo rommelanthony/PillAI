@@ -130,13 +130,19 @@ export default function ChatReply({ reply, onOption, disabled }) {
           <div>
             Source:{' '}
             <a href={source.url} target="_blank" rel="noopener noreferrer">
-              Medsafe consumer leaflet{source.filename ? ` (${source.filename.replace(/\.pdf$/i, '')})` : ''}
+              {source.kind === 'data_sheet' ? 'Medsafe data sheet' : 'Medsafe consumer leaflet'}
+              {source.filename ? ` (${source.filename.replace(/^DS_/, '').replace(/\.pdf$/i, '')})` : ''}
             </a>
             {source.date && (
-              <>, {source.date_kind === 'leaflet' ? 'dated' : 'retrieved'} {formatDate(source.date)}</>
+              <>, {source.date_kind === 'retrieved' ? 'retrieved' : 'dated'} {formatDate(source.date)}</>
             )}
             .
           </div>
+          {source.kind === 'data_sheet' && (
+            <div className="answer-datasheet-note">
+              There is no consumer leaflet for this medicine. This answer was written in plain words from the Medsafe data sheet, which is written for doctors and pharmacists.
+            </div>
+          )}
           {source.reviewed_at && (
             <div>Checked by a New Zealand pharmacist on {formatDate(source.reviewed_at)}.</div>
           )}

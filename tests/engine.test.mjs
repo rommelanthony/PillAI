@@ -270,3 +270,31 @@ test('bare name with its own answers is not swallowed by its salt form', async (
   assert.equal(generic.route, 'ask_medicine');
   assert.deepEqual(generic.options.map((o) => o.label), ['Tramadol (Arrow - Tramadol)', 'Tramadol Hydrochloride (Tramal SR)']);
 });
+
+test('data-sheet answers say where they come from and whether a pharmacist checked them', async () => {
+  const DS = 'https://www.medsafe.govt.nz/profs/Datasheet/d/dp-allopurinoltab.pdf';
+  const raw3 = {
+    medicines: [{ id: 1, key: 'allopurinol', generic_name: 'Allopurinol' }],
+    names: [],
+    docs: [{ medicine_id: 1, source_url: DS, source_filename: 'DS_dp-allopurinoltab.pdf', form_group: 'oral_solid', cmi_version_date: '2024-05-01', source_type: 'datasheet' }],
+    confusables: [],
+    slots: [{ id: 7, medicine_id: 1, intent: 'dose', lang: 'en', form_group: 'oral_solid', reviewed: false, is_stale: false, source_url: DS }],
+  };
+  const c3 = buildCatalog(raw3);
+  let reviewedAt = null;
+  const s3 = { async getAnswer(id) { return { id, body: 'Take 100 mg once a day.', reviewed_at: reviewedAt, is_stale: false, lang: 'en' }; } };
+  // Production (no unreviewed serving): an unchecked data-sheet answer is not shown.
+  assert.equal((await answer(c3, s3, { question: 'allopurinol dose', lang: 'en' })).route, 'unavailable');
+  // Staging: shown, with the not-checked label and the data-sheet source.
+  const r = await answer(c3, s3, { question: 'allopurinol dose', lang: 'en' }, { allowUnreviewed: true });
+  assert.equal(r.route, 'answer');
+  assert.match(r.text, /hasn’t been checked by our pharmacist yet/);
+  assert.match(r.text, /Source: Medsafe Data Sheet \(dp-allopurinoltab\.pdf\)/);
+  assert.equal(r.source.kind, 'data_sheet');
+  // Once checked, the label says so.
+  reviewedAt = '2026-12-20';
+  raw3.slots[0].reviewed = true;
+  const r2 = await answer(buildCatalog(raw3), s3, { question: 'allopurinol dose', lang: 'en' });
+  assert.equal(r2.route, 'answer');
+  assert.match(r2.text, /checked by our pharmacist/); assert.doesNotMatch(r2.text, /hasn’t been checked/);
+});

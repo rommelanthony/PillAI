@@ -29,6 +29,7 @@ from pathlib import Path
 
 import psycopg
 import parse_cmi
+import parse_datasheet
 import heading_map
 
 MONTHS = {m: i for i, m in enumerate(
@@ -103,12 +104,19 @@ def main():
         cur = conn.cursor()
         for fn in changed:
             pdf = rdir / 'pdfs' / fn
-            parsed = parse_cmi.parse(pdf)
-            secs = apply_heading_rules(parsed.get('sections') or {})
-            text = parse_cmi.extract_text(pdf)
-            cur.execute("select id, source_url from cmi_documents where source_filename=%s "
+            cur.execute("select id, source_url, source_type from cmi_documents where source_filename=%s "
                         "and withdrawn_at is null order by id", (fn,))
-            did, url = cur.fetchone()
+            did, url, stype = cur.fetchone()
+            if stype == 'datasheet':
+                # A Medsafe data sheet (parse_datasheet.py), loaded for a medicine
+                # with no consumer leaflet. Never read it with the CMI parser.
+                parsed = parse_datasheet.parse(pdf)
+                secs = parsed.get('sections') or {}
+                text = parsed.get('text') or parse_cmi.extract_text(pdf)
+            else:
+                parsed = parse_cmi.parse(pdf)
+                secs = apply_heading_rules(parsed.get('sections') or {})
+                text = parse_cmi.extract_text(pdf)
             cur.execute("select ordinal, heading, section_key, body from cmi_sections "
                         "where document_id=%s order by ordinal", (did,))
             old = cur.fetchall()
@@ -116,6 +124,8 @@ def main():
             old_len = sum(len(b or '') for _, _, _, b in old)
             new_len = sum(len(s['body']) for s in secs.values())
             vdate = version_date(text)
+            if stype == 'datasheet' and parsed.get('revised'):
+                vdate = dt.date.fromisoformat(parsed['revised'])
 
             if len(secs) < len(old) or new_len < 0.5 * old_len:
                 refused.append((fn, len(old), len(secs), old_len, new_len))
