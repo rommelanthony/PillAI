@@ -3,9 +3,10 @@
  "fixes": [
   {
    "answer_id": 1341,
-   "label": "Chexate (methotrexate) dose",
+   "label": "Chexate (methotrexate) dose + pregnancy",
    "require": [
-    "ONCE A WEEK"
+    "ONCE A WEEK",
+    "(?i)pregnan"
    ]
   },
   {
@@ -71,10 +72,11 @@
   },
   {
    "answer_id": 2279,
-   "label": "Warfarin dose - INR/interactions",
+   "label": "Warfarin dose - INR/interactions + pregnancy",
    "require": [
     "INR",
-    "(?i)aspirin"
+    "(?i)aspirin",
+    "(?i)pregnan"
    ]
   },
   {
@@ -162,13 +164,6 @@
    ]
   },
   {
-   "answer_id": 1328,
-   "label": "Methadone BNM - overdose signs",
-   "require": [
-    "(?i)breathing"
-   ]
-  },
-  {
    "answer_id": 1332,
    "label": "Methatabs - overdose signs",
    "require": [
@@ -251,6 +246,112 @@
    "label": "CellCept dose - pregnancy",
    "require": [
     "(?i)contraception"
+   ]
+  },
+  {
+   "answer_id": 2025,
+   "label": "Tegretol dose - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 2027,
+   "label": "Tegretol used_for - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 2130,
+   "label": "Topiramate dose - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 2132,
+   "label": "Topamax used_for - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 1707,
+   "label": "Dilantin dose - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 1709,
+   "label": "Dilantin used_for - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 1340,
+   "label": "Methotrexate inj dose - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 1344,
+   "label": "Methotrexate inj used_for - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 1345,
+   "label": "Chexate used_for - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 2281,
+   "label": "Marevan used_for - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 1205,
+   "label": "Arava dose - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 1207,
+   "label": "Arava used_for - pregnancy",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 866,
+   "label": "Propecia dose - pregnancy/crushed tablets",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 868,
+   "label": "Propecia used_for - pregnancy/crushed tablets",
+   "require": [
+    "(?i)pregnan"
+   ]
+  },
+  {
+   "answer_id": 17872,
+   "label": "Toujeo dose - 300 units/mL, no syringe",
+   "require": [
+    "300 units/mL",
+    "(?i)syringe"
    ]
   }
  ]

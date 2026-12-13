@@ -176,12 +176,12 @@
    "why": "Dec 2026 clean-up. Leaflet: active ingredient insulin glargine."
   },
   "toujeo.pdf": {
-   "generic": "Insulin Glargine",
-   "why": "Dec 2026 clean-up. Insulin glargine 300 units/mL. NOT unit-for-unit interchangeable with 100 units/mL; collisions with Lantus are parked for the pharmacist."
+   "generic": "Insulin Glargine 300 Units/mL",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): wrong merge. Replaces the earlier 'Insulin Glargine' merge. Toujeo is insulin glargine 300 units/mL. It is not swapped unit-for-unit with Lantus or Optisulin (100 units/mL), and must never be drawn out of its pen with a syringe. With one medicine, a Toujeo user got Optisulin's 100 units/mL answers."
   },
   "ToujeoMax.pdf": {
-   "generic": "Insulin Glargine",
-   "why": "Dec 2026 clean-up. See toujeo.pdf."
+   "generic": "Insulin Glargine 300 Units/mL",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): wrong merge. Same as toujeo.pdf: Toujeo Max SoloStar, insulin glargine 300 units/mL."
   },
   "NovoMix30FlexPen.pdf": {
    "generic": "Insulin Aspart With Insulin Aspart Protamine",
@@ -1346,6 +1346,26 @@
   "Zinnat.pdf": {
    "generic": "Cefuroxime",
    "why": "Dec 2026 unlinked-leaflet link (unlinked_map.py, high confidence). Medsafe's product search lists Cefuroxime for this exact file, and the leaflet names it. New medicine."
+  },
+  "Sublocade.pdf": {
+   "generic": "Buprenorphine Extended-Release Injection",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): wrong merge. Sublocade is a monthly 100-300 mg under-the-skin depot for opioid dependence. Temgesic is buprenorphine for short-term pain at microgram doses. Sharing one medicine let Sublocade's dose answer stand in for Temgesic."
+  },
+  "Abraxane.pdf": {
+   "generic": "Paclitaxel Albumin-Bound",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): wrong merge. Abraxane is albumin-bound (nab-) paclitaxel. Its doses and schedules are not interchangeable with ordinary paclitaxel infusions such as Paclitaxel Ebewe."
+  },
+  "RemsimaSCpen.pdf": {
+   "generic": "Infliximab Subcutaneous",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): wrong merge. Remsima SC is 120 mg infliximab under the skin every 2 weeks. Remicade, Renflexis and Inflectra are weight-based drips into a vein. One medicine let the SC answer stand in for the IV products."
+  },
+  "RemsimaSCsyringe.pdf": {
+   "generic": "Infliximab Subcutaneous",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): wrong merge. Same as RemsimaSCpen.pdf: subcutaneous infliximab, kept apart from the IV infusion products."
+  },
+  "articadent.pdf": {
+   "generic": "Articaine With Adrenaline",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): wrong merge. Articadent is articaine with adrenaline, a dental local anaesthetic. It was filed under plain Adrenaline next to EpiPen, so a search for adrenaline could surface a dental anaesthetic leaflet."
   }
  },
  "document_forms": {
@@ -1736,6 +1756,54 @@
   "Beclometasone": {
    "canonical": "Beclomethasone",
    "why": "Dec 2026 unlinked-leaflet link. Beclazone CFC-free arrived as INN spelling Beclometasone; the existing medicine is Beclomethasone. Same drug (check 13)."
+  },
+  "Levothyroxine": {
+   "canonical": "Levothyroxine Sodium",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Methadone": {
+   "canonical": "Methadone Hydrochloride",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Atomoxetine": {
+   "canonical": "Atomoxetine Hydrochloride",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Nortriptyline Hydrochloride": {
+   "canonical": "Nortriptyline",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Tenofovir Disoproxil Maleate": {
+   "canonical": "Tenofovir Disoproxil",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Varenicline Citrate": {
+   "canonical": "Varenicline Tartrate",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Varenicline": {
+   "canonical": "Varenicline Tartrate",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Ropivacaine": {
+   "canonical": "Ropivacaine Hydrochloride",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Parecoxib": {
+   "canonical": "Parecoxib Sodium",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Dexmedetomidine": {
+   "canonical": "Dexmedetomidine Hydrochloride",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Ciprofloxacin Hydrochloride": {
+   "canonical": "Ciprofloxacin",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
+  },
+  "Fexofenadine Hydrochloride": {
+   "canonical": "Fexofenadine",
+   "why": "Dec 2026 pharmacist pre-review (13 Dec): same drug, same kind of product, filed under two salt names, so the app had to ask 'which one?' for a plain generic question. Immediate-release and modified-release products are NOT merged here (oxycodone, tramadol, venlafaxine, methylphenidate, metoprolol, phentermine, naproxen stay apart)."
   }
  },
  "search_names": {
