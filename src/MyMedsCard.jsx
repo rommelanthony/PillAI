@@ -2,7 +2,7 @@
 // Medsafe leaflets say about taking them together) and change alerts.
 import React, { useEffect, useState } from 'react';
 import { apiUrl } from './apiBase.js';
-import { getMyMeds, addMyMed, removeMyMed } from './myMeds.js';
+import { getMyMeds, addMyMed, removeMyMed, getOwnMedNames } from './myMeds.js';
 import { loadAlerts, dismissAlert } from './changeAlerts.js';
 
 const STATUS_LABEL = {
@@ -16,6 +16,7 @@ const STATUS_LABEL = {
 const box = { border: '1px solid #ddd', borderRadius: 10, padding: '10px 12px', margin: '8px 0', textAlign: 'left' };
 const small = { fontSize: '0.85em', opacity: 0.8 };
 
+// Shares the Track tab with My medicines (src/health, PR #4) and reads its list too.
 export function MyMedsCard({ refreshKey = 0 }) {
   const [meds, setMeds] = useState(getMyMeds());
   const [newMed, setNewMed] = useState('');
@@ -54,7 +55,8 @@ export function MyMedsCard({ refreshKey = 0 }) {
       const r = await fetch(apiUrl('/api/interactions'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ medicines: meds }),
+        // this list plus the person's own medicines in My medicines (not a caregiver's)
+        body: JSON.stringify({ medicines: getOwnMedNames() }),
       });
       const data = await r.json();
       if (data.status === 'error' || data.status === 'off') throw new Error(data.message);
@@ -68,7 +70,7 @@ export function MyMedsCard({ refreshKey = 0 }) {
 
   return (
     <div className="card my-meds-card">
-      <h3>💊 My medicines</h3>
+      <h3>🔍 Medicine checker and updates</h3>
       <p style={small}>Kept only on this phone.</p>
 
       {alerts.length > 0 && (
@@ -102,6 +104,11 @@ export function MyMedsCard({ refreshKey = 0 }) {
         {!meds.length && <li style={small}>No medicines yet. Set a reminder or add one below.</li>}
       </ul>
 
+      {(() => {
+        const extra = getOwnMedNames().filter((n) => !meds.some((m) => m.toLowerCase() === n.toLowerCase()));
+        return extra.length ? <p style={small}>Also checked, from My medicines: {extra.join(', ')}</p> : null;
+      })()}
+
       <div style={{ display: 'flex', gap: 8 }}>
         <input type="text" placeholder="Add a medicine, e.g. Panadol" value={newMed}
           onChange={(e) => setNewMed(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()}
@@ -109,7 +116,7 @@ export function MyMedsCard({ refreshKey = 0 }) {
         <button type="button" onClick={add} disabled={!newMed.trim()}>Add</button>
       </div>
 
-      <button className="send-button" type="button" onClick={check} disabled={meds.length < 2 || loading}
+      <button className="send-button" type="button" onClick={check} disabled={getOwnMedNames().length < 2 || loading}
         style={{ marginTop: 12 }}>
         {loading ? 'Checking…' : '🔍 Check my medicines together'}
       </button>

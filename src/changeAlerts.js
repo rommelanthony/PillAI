@@ -4,7 +4,7 @@
 // the changes for medicines saved here (myMeds.js). The request never names a
 // medicine, and nothing about the match is sent anywhere.
 import { apiUrl } from './apiBase.js';
-import { getMyMeds } from './myMeds.js';
+import { getAllMedNames } from './myMeds.js';
 
 const SINCE = 'pillai:changes:since';
 const DISMISSED = 'pillai:changes:dismissed';
@@ -31,7 +31,7 @@ function sinceDate() {
 
 // Alerts to show now: matched, not dismissed. Fetches at most every 6 hours.
 export async function loadAlerts({ force = false } = {}) {
-  const myMeds = getMyMeds();
+  const myMeds = getAllMedNames();
   const dismissed = new Set(read(DISMISSED, []));
   let cache = read(CACHE, []);
   const sig = myMeds.join('|');
