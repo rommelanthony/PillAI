@@ -353,6 +353,104 @@
     "300 units/mL",
     "(?i)syringe"
    ]
+  },
+  {
+   "answer_id": 1683,
+   "label": "Coversyl dose - angioedema",
+   "require": [
+    "(?i)swelling of the face, lips, tongue or throat"
+   ]
+  },
+  {
+   "answer_id": 1685,
+   "label": "Coversyl used_for - angioedema",
+   "require": [
+    "(?i)swelling of the face, lips, tongue or throat"
+   ]
+  },
+  {
+   "answer_id": 4666,
+   "label": "Arrow-Quinapril dose - angioedema",
+   "require": [
+    "(?i)swelling of the face, lips, tongue or throat"
+   ]
+  },
+  {
+   "answer_id": 1796,
+   "label": "Quinapril used_for - angioedema",
+   "require": [
+    "(?i)swelling of the face, lips, tongue or throat"
+   ]
+  },
+  {
+   "answer_id": 7131,
+   "label": "Accuretic dose - angioedema",
+   "require": [
+    "(?i)swelling of the face, lips, tongue or throat"
+   ]
+  },
+  {
+   "answer_id": 7132,
+   "label": "Accuretic used_for - angioedema",
+   "require": [
+    "(?i)swelling of the face, lips, tongue or throat"
+   ]
+  },
+  {
+   "answer_id": 644,
+   "label": "Diclofenac Sandoz dose - GI/kidney",
+   "require": [
+    "(?i)black stools"
+   ]
+  },
+  {
+   "answer_id": 650,
+   "label": "Diclofenac Sandoz used_for - GI/kidney",
+   "require": [
+    "(?i)black stools"
+   ]
+  },
+  {
+   "answer_id": 645,
+   "label": "Voltaren supp dose - GI/kidney",
+   "require": [
+    "(?i)black stools"
+   ]
+  },
+  {
+   "answer_id": 651,
+   "label": "Voltaren used_for - GI/kidney",
+   "require": [
+    "(?i)black stools"
+   ]
+  },
+  {
+   "answer_id": 4610,
+   "label": "Mobiflam dose - GI/kidney",
+   "require": [
+    "(?i)black stools"
+   ]
+  },
+  {
+   "answer_id": 146,
+   "label": "Mobiflam used_for - GI/kidney",
+   "require": [
+    "(?i)black stools"
+   ]
+  },
+  {
+   "answer_id": 2190,
+   "label": "TMP dose - potassium",
+   "require": [
+    "(?i)potassium"
+   ]
+  },
+  {
+   "answer_id": 2192,
+   "label": "TMP used_for - potassium",
+   "require": [
+    "(?i)potassium"
+   ]
   }
  ]
 }
