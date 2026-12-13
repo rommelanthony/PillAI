@@ -5,6 +5,7 @@ import logo from './assets/pill-ai-logo.png'; // ✅ Updated image import
 import ChatReply from './components/ChatReply.jsx';
 import { useSwipeable } from 'react-swipeable';
 import { LearnCard } from './LearnCard.jsx';
+import { MyMedsCard } from './MyMedsCard.jsx';
 import { NUDGE_MS, buildNudgeTitle, buildNudgeBody } from './notifications/nudgeCopy';
 import {
   scheduleReminder, cancelReminder, cancelAllReminders, syncReminders,
@@ -1476,6 +1477,7 @@ try {
                 )}
                   </div>
                 )}
+                {activeTab === 'track' && <MyMedsCard refreshKey={reminderDrug} />}
 
                 {activeTab === 'voice' && (
                 <div className="card voice-card">
