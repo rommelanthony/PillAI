@@ -24,6 +24,7 @@ import NameOnboardingModal from './components/NameOnboardingModal.jsx';
 import { listenUserProfile, getCurrentUid } from './utils/firebase-db';
 import { recordDoseTaken, dayKey } from './gamification/actions';
 import { apiUrl } from './apiBase';
+import { addMyMed } from './myMeds';
 import { getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 
 
@@ -1311,6 +1312,7 @@ const nextDoseMs = nextDoseTime
                                     ...reminderInfo,
                                     dailyTimes
                                 }));
+                                addMyMed(reminderDrug); // the Learn quiz asks about the patient's own medicines
 
                                 // 🧹 Reset medsTaken progress
                                 setMedsTaken(0);

@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useState } from "react";
    so every point earned in the quiz was invisible. */
 import { recordEvent } from "./gamification/actions.js";
 import { apiUrl } from "./apiBase.js";
+import { getMyMeds } from "./myMeds.js";
 
 // Goes through recordEvent so the quiz badges see the count too.
 function addQuizXP() {
@@ -31,13 +32,16 @@ export function LearnCard({ hasReminder, reminderDrug, setActiveTab }) {
   const [checked, setChecked] = useState(false);
   const [wasCorrect, setWasCorrect] = useState(false);
 
+  // Quiz on the current reminder's medicine, or any earlier one on this phone.
+  const canQuiz = Boolean(hasReminder || getMyMeds().length);
+
   const friendlyDrug = useMemo(
     () => (reminderDrug ? String(reminderDrug) : "your medicine"),
     [reminderDrug]
   );
 
   async function fetchOneQuestion() {
-    if (!hasReminder) return;
+    if (!canQuiz) return;
 
     setLoading(true);
     setError("");
@@ -51,7 +55,12 @@ export function LearnCard({ hasReminder, reminderDrug, setActiveTab }) {
       const res = await fetch(apiUrl("/api/quiz"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ medicine: reminderDrug || "", seen: seenIds }),
+        // Only the patient's own medicines: the current reminder first, then
+        // earlier ones they set (kept on this phone).
+        body: JSON.stringify({
+          medicines: [...new Set([reminderDrug, ...getMyMeds()].filter(Boolean))],
+          seen: seenIds,
+        }),
       });
       const data = await res.json();
       if (data?.status === "ok" && Array.isArray(data.choices) && data.choices.length === 4) {
@@ -116,10 +125,10 @@ function checkAnswer() {
       </ul>
 
       {/* --- MCQ area --- */}
-      {hasReminder && !mcq && !loading && !error && !notice && (
+      {canQuiz && !mcq && !loading && !error && !notice && (
         <div style={{ marginTop: 16 }}>
           <button className="send-button" onClick={fetchOneQuestion}>
-            ▶️ Get a question about {friendlyDrug}
+            ▶️ Get a question about {hasReminder ? friendlyDrug : "your medicines"}
           </button>
         </div>
       )}
@@ -130,7 +139,12 @@ function checkAnswer() {
 
       {mcq && (
         <div style={{ marginTop: 16 }}>
-          <div style={{ fontWeight: 700, marginBottom: 6 }}>🧠 Quick Question</div>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>🧠 Quick Question{mcq.medicine ? ` about ${mcq.medicine}` : ""}</div>
+          {mcq.checked === false && (
+            <div style={{ fontSize: "0.85em", marginBottom: 8, padding: "4px 8px", background: "rgba(245,124,0,0.12)", borderRadius: 4 }}>
+              ⚠️ This question hasn’t been checked by our pharmacist yet. It comes from the Medsafe leaflet, but please ask your pharmacist if anything doesn’t sound right.
+            </div>
+          )}
           <div style={{ marginBottom: 10 }}>{mcq.question}</div>
 
           {mcq.choices.map((c, i) => (
@@ -171,7 +185,8 @@ function checkAnswer() {
                 {mcq.explanation && <div style={{ marginTop: 6 }}>{mcq.explanation}</div>}
                 {mcq.source_url && (
                   <div style={{ marginTop: 6, fontSize: "0.85em" }}>
-                    From the <a href={mcq.source_url} target="_blank" rel="noreferrer">Medsafe leaflet</a>, checked by our pharmacist.
+                    From the <a href={mcq.source_url} target="_blank" rel="noreferrer">Medsafe leaflet</a>
+                    {mcq.checked ? ", checked by our pharmacist." : " (not checked by our pharmacist yet)."}
                   </div>
                 )}
               </div>

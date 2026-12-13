@@ -63,11 +63,16 @@ export function restStore({ url, key }) {
       const rows = r.ok ? await r.json() : [];
       return rows.find((b) => b.reviewed_at || allowUnreviewed) || null;
     },
-    // Learn quiz. RLS returns only questions a pharmacist approved that are not stale.
+    // Learn quiz, through public.quiz_questions_for(): approved questions,
+    // plus unchecked ones while the owner's quiz_serve_unreviewed switch is on.
+    // Each row says whether a pharmacist has checked it.
     async getQuizQuestions(ids) {
-      const list = ids.map(Number).join(',');
-      const r = await fetch(`${base}/quiz_questions?medicine_id=in.(${list})&select=id,question,choices,correct_index,explanation,source_url,reviewed_at,is_stale&order=id`, { headers });
-      if (!r.ok) throw new Error(`Supabase quiz_questions: HTTP ${r.status}`);
+      const r = await fetch(`${base}/rpc/quiz_questions_for`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ med_ids: ids.map(Number) }),
+      });
+      if (!r.ok) throw new Error(`Supabase quiz_questions_for: HTTP ${r.status}`);
       return r.json();
     },
     async logQuestion(entry) {
