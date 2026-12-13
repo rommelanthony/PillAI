@@ -1,4 +1,4 @@
--- Pharmacist review tool (public/review/). NOT applied yet: needs Rommel's OK.
+-- Pharmacist review tool (public/review/). Applied to project tmwdtttwzwjeogtwaiht on 2026-12-14 (NZ), with Rommel's OK.
 --
 -- One signed-in pharmacist approves, edits, rejects or queries every item the
 -- app can show: answers (CMI and data sheet), quiz questions, interaction
