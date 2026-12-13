@@ -1198,3 +1198,16 @@ textarea.answer-box {
 .medinfo-brand { background: #f3f7ff; border: 1px solid #b9cdf5; border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 0.88rem; }
 .medinfo-brand-head { text-align: left; color: #1f3f86 !important; text-decoration: none !important; font-weight: 600; }
 .medinfo-sheet .draft-banner, .medinfo-brand .draft-banner { background: #fff3cd; border: 1px solid #f0c36d; border-radius: 6px; padding: 4px 8px; font-size: 0.8rem; margin: 4px 0; }
+/* Closed beta: Report a problem */
+.report-problem { margin-top: 12px; font-size: 0.9rem; }
+.report-link { background: none; border: none; padding: 0; color: #555; text-decoration: underline; cursor: pointer; font-size: 0.9rem; }
+.report-form fieldset { border: 1px solid #ddd; border-radius: 8px; padding: 8px 12px; margin: 0 0 8px; }
+.report-form legend { font-weight: 600; padding: 0 4px; }
+.report-reason { display: block; padding: 4px 0; }
+.report-comment { display: block; margin-bottom: 6px; }
+.report-comment textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; }
+.report-privacy { color: #666; font-size: 0.85rem; margin-bottom: 8px; }
+.report-error { color: #b00020; margin-bottom: 6px; }
+.report-actions { display: flex; gap: 8px; }
+.report-cancel { background: none; border: 1px solid #ccc; }
+.report-sent { color: #1b5e20; }
