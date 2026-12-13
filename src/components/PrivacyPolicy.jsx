@@ -82,8 +82,8 @@ const T = {
     onDevice: [
       "Ngā tautuhinga whakamahara (ingoa rongoā, roanga/roa-tonu, ngā wā ia rā, ngā wā i tīpakohia).",
       "Te mahere horopeta me ngā horopeta i tohua e koe kua tangohia.",
-      "Ngā kaute ahunga me ngā pae pae mō te whakakipakipa.",
-      "Ngā mōhiohio mematanga Tautoko/Cheer i uru mai koe, i waihanga rānei (ID/ingoa i tāurua e koe).",
+      "Ngā kaute ahunga, XP me ngā tohu.",
+      "He kī Cheer Squad matapōkere mō tēnei pūrere (he kape kua whakapōrearea anake kei tō mātou tūmau).",
     ],
     noteLocal:
       "Ka rokirokia mā te localStorage o tō pūtirotiro, i tēnei pūrere anake.",
@@ -96,14 +96,15 @@ const T = {
     hSharing: "Tiritiri me ngā rōpū tuatoru",
     sharing: [
       "Kāore mātou e hoko i ō raraunga.",
-      "He tūmataiti ngā hononga Cheer Squad ki te hunga ka tukuna e koe.",
+      "Cheer Squad (mēnā ka whakamahia e koe): ka puritia e tō mātou tūmau tō ingoa kārangaranga, ko wai kei tō rōpū, ngā waehere pōhiri tuwhera, me ngā karere kua tautuhia i mua ka tukuna, ka whiwhi hoki koe. Kāore rawa ō rongoā, ō horopeta, ō wā rānei.",
+      "Ka mukua ngā karere Cheer Squad i muri i te 30 rā. Mēnā ka whakakāngia e koe te tiritiri, ka whakamōhiotia tō rōpū ina hapa koe i tētahi horopeta, ina tae rānei ki te 25/50/75/100% o tētahi akoranga, me te kore e whakahua i te rongoā.",
       "Ka āhei pea te whakamahi tatauranga kua whakakotahitia, kua whakakore-ā-tangata hei whakapai i te tauira.",
     ],
     hChoices: "Ō kōwhiringa me te whakahaere",
     choices: [
       "Ka taea e koe te muku i ngā raraunga ā-pūrere (localStorage) i raro nei.",
       "Ka taea e koe te mono i ngā whakamōhiotanga i ngā tautuhinga o tō pūtirotiro/pūrere.",
-      "Ka taea e koe te tango i ngā kaitautoko me ngā pōhiri i ngā wā katoa.",
+      "Ka taea e koe te tango i tētahi i tō Cheer Squad, te pāwhiri rānei i Delete my Cheer Squad data i te ripa Tautoko kia mukua tō ingoa kārangaranga, ō hononga me ō karere i tō mātou tūmau.",
     ],
     hMinors: "Tamariki",
     minors:
@@ -131,8 +132,8 @@ const T = {
     onDevice: [
       "Fausiaga o fa‘amanatu (igoa o le vaila‘au, umi/umi-tumau, taimi i le aso, taimi na e filifilia).",
       "Kalena o inuga ma inuga na e fa‘ailogaina ua ‘Meds Taken’.",
-      "Faitauga o le alualu i luma ma mailei mo le cheering.",
-      "Fa‘amatalaga o sui/lagolago na e lesitala ai po o faia (ID/igoa na e tusia).",
+      "Faitauga o le alualu i luma, XP ma fa‘ailoga.",
+      "O se ki fa‘afuase‘i a le Cheer Squad mo lenei masini (e na‘o se kopi ua fa‘afenumiina e teu e la matou ‘au‘aunaga).",
     ],
     noteLocal:
       "E teu i le localStorage a le browser i lenei masini na o ia.",
@@ -145,14 +146,15 @@ const T = {
     hSharing: "Fetufa‘a‘i & vaega lona tolu",
     sharing: [
       "E lē matou fa‘atauina au fa‘amatalaga.",
-      "E tumau le fa‘alilolilo o so‘otaga Cheer Squad e te fa‘asoa atu i ē e te lafoina i ai.",
+      "Cheer Squad (pe a na‘o e fa‘aaogā): e teu e la matou ‘au‘aunaga lou igoa fa‘apuupuu, o ai o lo‘o i lau ‘au, code vala‘aulia o lo‘o tatala, ma fe‘au ua uma ona saunia e te lafoina ma maua. E lē teuina lava ou vaila‘au, inuga po‘o taimi.",
+      "E tapeina fe‘au a le Cheer Squad pe a mavae aso e 30. Afai e te kiina le fa‘asoa, e ta‘u atu i lau ‘au pe a misi se inuga po‘o pe a o‘o i le 25/50/75/100% o se taamilosaga, e aunoa ma le ta‘u mai o le vaila‘au.",
       "E ono fa‘aaogā fa‘amatalaga fa‘a‘aofai ma lē mafai ona iloa ai se tagata e fa‘aleleia ai le polokalame.",
     ],
     hChoices: "Lau filifiliga & pulea",
     choices: [
       "E mafai ona e tapeina fa‘amatalaga i le masini i lalo (localStorage).",
       "E mafai ona e tapē fa‘asilasilaga i seti a le browser/masini.",
-      "E mafai ona e aveese lagolago ma valaaulia i so‘o se taimi.",
+      "E mafai ona e aveese so‘o se tasi mai lau Cheer Squad, po‘o le oomi o le Delete my Cheer Squad data i le itulau Lagi e tape ai lou igoa fa‘apuupuu, so‘otaga ma fe‘au mai la matou ‘au‘aunaga.",
     ],
     hMinors: "Fanau laiti",
     minors:
@@ -180,8 +182,8 @@ const T = {
     onDevice: [
       "提醒设置（药名、时长/长期、每日次数、具体时间）。",
       "剂量日程以及你标记为已服用的记录。",
-      "进度计数与里程碑（用于鼓励）。",
-      "你创建或加入的支持/助威成员信息（你输入的 ID/姓名）。",
+      "进度计数、XP 和徽章。",
+      "本设备的一个随机加油小队密钥（服务器只保存其不可还原的处理后副本）。",
     ],
     noteLocal: "仅存储在此设备的浏览器 localStorage 中。",
     hNotifications: "通知与权限",
@@ -193,14 +195,15 @@ const T = {
     hSharing: "共享与第三方",
     sharing: [
       "我们不会出售你的数据。",
-      "你分享的加油小队链接仅对你发送给的人可见。",
+      "加油小队（仅在你使用时）：我们的服务器保存你的昵称、小队成员、未使用的邀请码，以及你收发的预设消息。绝不保存你的药物、剂量或服药时间。",
+      "加油小队消息会在 30 天后删除。如果你开启分享，小队会在你漏服一次或完成疗程 25/50/75/100% 时收到通知，但不会说明是哪种药。",
       "我们可能使用汇总且去标识化的数据来改进原型。",
     ],
     hChoices: "你的选择与控制",
     choices: [
       "你可以在下方删除本机数据（localStorage）。",
       "你可以在浏览器/设备设置中关闭通知。",
-      "你可以随时移除支持者和邀请。",
+      "你可以将任何人移出加油小队，或在“支持”页点 Delete my Cheer Squad data，从我们的服务器删除你的昵称、小队关系和消息。",
     ],
     hMinors: "未成年人",
     minors:

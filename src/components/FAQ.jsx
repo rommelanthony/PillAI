@@ -252,15 +252,10 @@ const T = {
         q: "Me pēhea te mahi o ngā pōhiri Cheer Squad?",
         a: (
           <ol>
-            <li>
-              Tuwhera <b>🤝 Support</b> → <b>Create Invite Link</b>.
-            </li>
-            <li>Tukua te hono ki te kaitautoko (whānau, hoa, kaitiaki).</li>
-            <li>
-              Ka whakaae rātou, ka āhei te tuku whakatenatena — ka kitea i te{" "}
-              <b>Cheering Hub</b>.
-            </li>
-            <li>Ka taea te tango i ngā kaitautoko i ngā wā katoa.</li>
+            <li>Whakatuwheratia <b>🤝 Tautoko</b>, kōwhiria he ingoa kārangaranga, kātahi ka pāwhiri i <b>Invite a friend</b>.</li>
+            <li>Tukuna ki a rātou te waehere 6-pū. Kotahi anake te whakamahinga, ā, 48 hāora te roa.</li>
+            <li>Ka whakatuwhera rātou i <b>🤝 Tautoko</b>, ka pāwhiri i <b>Join</b>, ka tāuru i te waehere. Kātahi kōrua ka noho ki te rōpū a tētahi, a tētahi, ā, ka taea te tuku whakatenatena, akiaki, tirotiro hoki.</li>
+            <li>Kāore he pūkete e hiahiatia, ā, kāore tō rōpū e kite i ō rongoā. Ka taea e koe te tango i tētahi i ngā wā katoa.</li>
           </ol>
         ),
       },
@@ -421,15 +416,10 @@ const T = {
         q: "E fa‘apefea vala‘auga a le Cheer Squad?",
         a: (
           <ol>
-            <li>
-              Tatala le <b>🤝 Support</b> → <b>Create Invite Link</b>.
-            </li>
-            <li>Fa‘asoa le so‘otaga i se aiga/uo/tausi.</li>
-            <li>
-              Pe a talia, e mafai ona lafo fa‘amalosiau; e va‘aia i le{" "}
-              <b>Cheering Hub</b>.
-            </li>
-            <li>E mafai ona e aveese lagolago i soo se taimi.</li>
+            <li>Tatala le <b>🤝 Lagi</b>, filifili se igoa fa‘apuupuu, ona oomi lea o le <b>Invite a friend</b>.</li>
+            <li>Lafo i ai le code e 6 mata‘itusi. E tasi lava ona fa‘aaogā, ma e aogā mo le 48 itula.</li>
+            <li>Latou te tatala le <b>🤝 Lagi</b>, oomi le <b>Join</b> ma tusi le code. Ona lua i ai lea i le ‘au a le tasi ma le isi, ma e mafai ona lafo fa‘amalosi‘au, fa‘amanatu ma siaki atu.</li>
+            <li>E lē mana‘omia se account, ma e lē va‘ai lau ‘au i ou vaila‘au. E mafai ona e aveese so‘o se tasi i so‘o se taimi.</li>
           </ol>
         ),
       },
@@ -575,14 +565,10 @@ const T = {
         q: "加油小队的邀请如何运作？",
         a: (
           <ol>
-            <li>
-              打开 <b>🤝 Support</b> → <b>Create Invite Link</b>。
-            </li>
-            <li>把链接发给家人、朋友或照护者。</li>
-            <li>
-              对方接受后即可发送鼓励；你可在 <b>Cheering Hub</b> 看到。
-            </li>
-            <li>你可随时移除支持者。</li>
+            <li>打开 <b>🤝 支持</b>，起一个昵称，然后点 <b>Invite a friend</b>。</li>
+            <li>把 6 位邀请码发给对方。只能用一次，48 小时内有效。</li>
+            <li>对方打开 <b>🤝 支持</b>，点 <b>Join</b> 并输入邀请码。你们就会加入彼此的小队，可以互相发送鼓励、提醒和问候。</li>
+            <li>无需账号，小队成员看不到你服用的药物。你可以随时移除任何人。</li>
           </ol>
         ),
       },

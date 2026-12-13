@@ -125,7 +125,7 @@ const HOWTO = {
           "Haere ki Kōrerorero → pātai mō ngā rongoā (pāwhiria te hopuoro mēnā e hiahiatia).",
           "Huri ki Aroturuki → tautuhia ō whakamaumahara (ingoa, roanga, wā).",
           "Pāwhiria “Kua Tangohia te Rongoā” ina tae ki te wā kia rēhita ai, kia whakakī ai te pae ahunga.",
-          "Whakatuwhera Tautoko → tonoa tō Cheer Squad (tiri hononga) kia whiwhi whakatenatena.",
+          "Whakatuwhera Tautoko → tonoa tō Cheer Squad (tiria he waehere) kia whiwhi whakatenatena.",
           "Whakamātauria te Ako → tango pātaitai ka whiwhi XP; tirohia te Whiwhi mō ngā utu."
         ]
       },
@@ -171,23 +171,13 @@ const HOWTO = {
         type: "ol",
         summary: "🤝 Tautoko — tonoa tō Cheer Squad",
         items: [
-          "Whakatūwheratia te Tautoko.",
-          "Pāwhiri Waihanga Hono Pōhiri (rānei Pōhiri).",
-          "Tiria te hono mā te īmēra/kāmuri/pōkā-kupu ki te whānau, ki ngā hoa, ki te kaitiaki.",
-          "Ina hono mai rātou, ka kitea ki tō rārangi Tautoko.",
-          "Ka taea e ngā kaitautoko te tuku whakatenatena; ka kitea ki Cheering Hub."
+          "Whakatūwheratia te Tautoko, kōwhiria he ingoa kārangaranga (kāore he pūkete e hiahiatia).",
+          "Pāwhiria Invite a friend, ka tuku i te waehere 6-pū (kotahi te whakamahinga, 48 hāora te roa).",
+          "Ka whakatuwhera rātou i te Tautoko, ka pāwhiri i Join, ka tāuru i te waehere.",
+          "Tukuna he whakatenatena, he akiaki, he tirotiro ki a kōrua. Ka kitea ngā karere i raro i Messages.",
+          "Kōwhiringa: whakakāngia te tiritiri kia mōhio tō rōpū ina hapa koe i tētahi horopeta, ina tae rānei ki te 25/50/75/100% o tētahi akoranga rongoā."
         ],
-        after:
-          "Tohu: Ka taea te huna i ngā tau waea; ko ngā pūāhua tīmatanga/āhua anake ka kitea."
-      },
-      {
-        type: "ol",
-        summary: "🎉 Cheering Hub — tirohia ngā whakatenatena",
-        items: [
-          "Whakatūwheratia te Cheering Hub kia kite i ngā karere me ngā tauhohenga.",
-          "Whakautu mā te whakawhetai, mā ngā emoji hoki. Ka kitea hoki ngā nudge pai hei whakamōhiotanga.",
-          "Ka tuku aunoatia ngā whakahōunga ahunga kia whakanui ai ngā kaitautoko."
-        ]
+        after: "Kāore tō rōpū e kite i ō rongoā."
       },
       {
         type: "ol",
@@ -239,7 +229,7 @@ const HOWTO = {
           "Alu i le Talanoaga → fesili i se fesili e uiga i vaila‘au (po‘o kiliki le mic).",
           "Sui i le Siaki → seti au fa‘amanatu (igoa, umi, taimi).",
           "Oomi “Meds Taken” pe a oo le taimi ina ia faamauina ma faatumu le pa alualu i luma.",
-          "Tatala Lagolago → valaaulia lau Cheer Squad (fa‘asoa le sootaga) ma maua le uunaiga.",
+          "Tatala Lagi → valaaulia lau Cheer Squad (fa‘asoa se code) ma maua le uunaiga.",
           "Taumafai A‘oa‘o → fai se suega ma maua XP; siaki Maua mo fa‘ailoga."
         ]
       },
@@ -283,25 +273,15 @@ const HOWTO = {
       },
       {
         type: "ol",
-        summary: "🤝 Lagolago — valaaulia lau Cheer Squad",
+        summary: "🤝 Lagi — valaaulia lau Cheer Squad",
         items: [
-          "Tatala Lagolago.",
-          "Kiliki Create Invite Link (po‘o Invite).",
-          "Fa‘asoa le sootaga i SMS/īmeli/DM i aiga, uō, po‘o le tagata tausi.",
-          "A latou auai, o le a aliali i lau dashboard Lagolago.",
-          "E mafai e uō ona lafo fa‘amalosi‘aga; e te va‘ai i le Cheering Hub."
+          "Tatala Lagi ma filifili se igoa fa‘apuupuu (e lē mana‘omia se account).",
+          "Oomi Invite a friend ma lafo le code e 6 mata‘itusi (e tasi lava ona fa‘aaogā, mo le 48 itula).",
+          "Latou te tatala Lagi, oomi Join ma tusi le code.",
+          "Lafo fa‘amalosi‘au, fa‘amanatu ma siaki atu le tasi i le isi. E aliali fe‘au i lalo o Messages.",
+          "Filifiliga: ki le fa‘asoa ina ia iloa e lau ‘au pe a misi se inuga, po‘o pe a o‘o i le 25/50/75/100% o se taamilosaga vaila‘au."
         ],
-        after:
-          "Fautuaga: E mafai ona natia numera telefoni; e na‘o mataitusi amata/ata vaaia."
-      },
-      {
-        type: "ol",
-        summary: "🎉 Cheering Hub — va‘ai i fa‘amalosi‘aga a uō",
-        items: [
-          "Tatala Cheering Hub e matamata i fe‘au ma tali.",
-          "Tali i le fa‘afetai po‘o emojis. O nudge lelei e aliali i fa‘asilasilaga.",
-          "Fa‘afouga o le alualu i luma e lafo aunoa mo paetae."
-        ]
+        after: "E lē va‘ai lau ‘au i vaila‘au e te inuina."
       },
       {
         type: "ol",
@@ -353,7 +333,7 @@ const HOWTO = {
           "进入“聊天” → 提出药物相关问题（或点击麦克风）。",
           "切换到“追踪” → 设置提醒（名称、时长、时间）。",
           "需要服药时点击“已服药”，记录并更新进度条。",
-          "打开“支持” → 邀请你的加油小队（分享链接）获取鼓励。",
+          "打开“支持” → 邀请你的加油小队（分享邀请码）获取鼓励。",
           "试试“学习” → 做测验得 XP；在“奖励”查看回报。"
         ]
       },
@@ -399,22 +379,13 @@ const HOWTO = {
         type: "ol",
         summary: "🤝 支持 — 邀请你的加油小队",
         items: [
-          "打开“支持”。",
-          "点击“创建邀请链接”（或“邀请”）。",
-          "通过短信/邮箱/私信分享给家人、朋友或照护者。",
-          "对方加入后会显示在你的支持面板。",
-          "支持者可以发送鼓励，你会在“助威中心”看到。"
+          "打开“支持”，起一个昵称（无需账号）。",
+          "点 Invite a friend，把 6 位邀请码发给对方（只能用一次，48 小时内有效）。",
+          "对方打开“支持”，点 Join 并输入邀请码。",
+          "互相发送鼓励、提醒和问候。消息显示在 Messages 下。",
+          "可选：开启分享，让小队在你漏服一次或完成疗程 25/50/75/100% 时收到通知。"
         ],
-        after: "提示：可以隐藏电话号码；默认仅显示首字母/头像。"
-      },
-      {
-        type: "ol",
-        summary: "🎉 助威中心 — 查看来自好友的鼓励",
-        items: [
-          "打开“助威中心”查看消息与回应。",
-          "以谢谢或表情回复；正向提醒也会出现在通知里。",
-          "进度更新会自动发布，大家可一起庆祝里程碑。"
-        ]
+        after: "小队成员看不到你服用的药物。"
       },
       {
         type: "ol",
