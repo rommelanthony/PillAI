@@ -25,7 +25,10 @@ export async function scanLabelText() {
   if (!photo?.uri) throw Object.assign(new Error('No photo taken.'), { code: 'cancelled' });
 
   try {
-    const { text } = await TextRecognition.processImage({ path: photo.uri });
+    // takePhoto can return a bare file path; ML Kit opens the image through
+    // Uri.parse, which needs a scheme.
+    const path = /^[a-z]+:\/\//i.test(photo.uri) ? photo.uri : `file://${photo.uri}`;
+    const { text } = await TextRecognition.processImage({ path });
     return text || '';
   } finally {
     await deletePhoto(photo.uri);
