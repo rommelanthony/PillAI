@@ -2,7 +2,6 @@ import EarnCard from './EarnCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import logo from './assets/pill-ai-logo.png'; // ✅ Updated image import
-import { firebaseEnabled } from './firebase-config';
 import ChatReply from './components/ChatReply.jsx';
 import { useSwipeable } from 'react-swipeable';
 import { LearnCard } from './LearnCard.jsx';
@@ -11,21 +10,16 @@ import {
   scheduleReminder, cancelReminder, cancelAllReminders, syncReminders,
   ensureReminderPermission, isNativeApp, onReminderTap,
 } from './notifications/api';
-import CheerSquad from './CheerSquad.jsx';
-import { completeJoin, addSupportEvent } from './utils/firebase-db';
-import Modal from './components/Modal.jsx';
-import CheeringHub from './CheeringHub.jsx';
+import CheerTab from './cheer/CheerTab.jsx';
+import { notifySquad } from './cheer/api.js';
 import HowToPillAI from './components/HowToPillAI.jsx';
 import PrivacyPolicy from './components/PrivacyPolicy.jsx';
 import FAQ from './components/FAQ.jsx';
 import InstallAppButton from './InstallAppButton';
 import IosInstallHint from './IosInstallHint';
-import NameOnboardingModal from './components/NameOnboardingModal.jsx';
-import { listenUserProfile, getCurrentUid } from './utils/firebase-db';
 import { recordDoseTaken, dayKey } from './gamification/actions';
 import { apiUrl } from './apiBase';
 import { addMyMed } from './myMeds';
-import { getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 
 
 
@@ -67,19 +61,17 @@ function App() {
     const [isCourseComplete, setIsCourseComplete] = useState(false);
     const [isListening, setIsListening] = useState(false);
     const [activeTab, setActiveTab] = useState('ask'); // Options: ask, track, voice, learn, earn, support
-    const [role, setRole] = useState(localStorage.getItem('role') || 'medTaker'); // 'medTaker' | 'supporter'
-    const [ownerId, setOwnerId] = useState(localStorage.getItem('ownerId') || null);
-    const [ownerName, setOwnerName] = useState(localStorage.getItem('ownerName') || '');
-// add this NEW line:
-    const [isSupporter, setIsSupporter] = useState(localStorage.getItem('isSupporter') === '1');
+    // ?join=ABC123 opens the Cheer tab with a friend's invite code filled in.
+    const [cheerJoinCode] = useState(() => {
+      try { return (new URLSearchParams(window.location.search).get('join') || '').toUpperCase().slice(0, 6); }
+      catch { return ''; }
+    });
     const [slideDir, setSlideDir] = useState('right'); // 'left' or 'right'
     // 🔔 In‑app toast state
     const [toast, setToast] = useState(null);           // { title, body } or null
     const [toastVisible, setToastVisible] = useState(false);
     const [openModal, setOpenModal] = useState(null); // 'instructions' | 'privacy' | 'faq' | null
 
-    const [openNameOnboarding, setOpenNameOnboarding] = useState(false);
-const [currentDisplayName, setCurrentDisplayName] = useState('');
 
 
 // /api/ask language codes. Answers are English-only until translations are
@@ -316,90 +308,10 @@ function closeModalAndClearHash() {
 // (Foreground FCM push removed: reminders are local notifications now.)
 
 useEffect(() => {
-  if (!firebaseEnabled) return; // no Firebase project configured yet
-  const auth = getAuth();
-  let unsubscribeProfile = null;
-
-  const attachProfileListener = (uid) => {
-    // clean any previous listener
-    try { unsubscribeProfile?.(); } catch {}
-    unsubscribeProfile = listenUserProfile(uid, (prof) => {
-      const dn = prof?.displayName || '';
-      setCurrentDisplayName(dn);
-
-      const askedKey = 'askedForDisplayName_v1';
-      const asked = localStorage.getItem(askedKey) === '1';
-
-      if (!dn && !asked) {
-        setOpenNameOnboarding(true);
-        localStorage.setItem(askedKey, '1');
-      }
-    });
-  };
-
-  const unsubAuth = onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-      // ensure an anon user exists so we have a place to store the name
-      try { await signInAnonymously(auth); } catch (e) {
-        console.warn('Anon sign-in failed:', e);
-      }
-      return;
-    }
-    attachProfileListener(user.uid);
-  });
-
-  return () => {
-    try { unsubAuth(); } catch {}
-    try { unsubscribeProfile?.(); } catch {}
-  };
-}, []);
-
-useEffect(() => {
-  const askedKey = 'askedForDisplayName_v1';
-  if (!firebaseEnabled) return; // the nickname is stored in Firebase
-  if (currentDisplayName || localStorage.getItem(askedKey) === '1') return;
-
-  const id = setTimeout(() => {
-    setOpenNameOnboarding(true);
-    localStorage.setItem(askedKey, '1');
-  }, 4000); // open after 4s if profile hasn’t loaded
-
-  return () => clearTimeout(id);
-}, [currentDisplayName]);
-
-useEffect(() => {
-  (async () => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const code = params.get('join');
-      if (!code) return;
-
-      const supporterName = prompt('Your name (for your friend to see):', 'Alex') || 'Supporter';
-      localStorage.setItem('supporterName', supporterName);
-
-      const { ownerId: oid, ownerName: oname } = await completeJoin(code, supporterName);
-
-      const list = JSON.parse(localStorage.getItem('cheeringMemberships') || '[]');
-if (!list.find(m => m.ownerId === oid)) list.push({ ownerId: oid, ownerName: oname });
-localStorage.setItem('cheeringMemberships', JSON.stringify(list));
-
-      // Persist supporter capability (no nav changes)
-      localStorage.setItem('isSupporter', '1');
-      localStorage.setItem('ownerId', oid);
-      localStorage.setItem('ownerName', oname);
-
-      setIsSupporter(true);
-      setOwnerId(oid);
-      setOwnerName(oname);
-
-      // Clean URL
-      window.history.replaceState({}, '', window.location.origin + window.location.pathname);
-    } catch (e) {
-      console.error('Join failed:', e);
-      alert('This invite link is invalid or expired.');
-    }
-  })();
-}, []);
+  if (!cheerJoinCode) return;
+  setActiveTab('support');
+  try { window.history.replaceState({}, '', window.location.origin + window.location.pathname); } catch {}
+}, [cheerJoinCode]);
 
 useEffect(() => {
   const applyFromHash = () => {
@@ -592,13 +504,8 @@ async function checkAndHandleOverdueDoses() {
     try {
 // 🆕 also notify supporters (MVP)
 try {
-  if (ownerId) {
-    await addSupportEvent(ownerId, {
-      type: 'NUDGE_REQUEST',
-      doseTimeISO: mainISO,
-      message: `Dose overdue: ${reminderDrug || 'med'} scheduled ${new Date(mainISO).toLocaleTimeString()}`
-    });
-  }
+  // Only if they turned on sharing in the Cheer tab; no medicine or time is sent.
+  await notifySquad('NUDGE_REQUEST');
 } catch (e) {
   console.warn('NUDGE_REQUEST write failed:', e);
 }
@@ -741,33 +648,25 @@ speechSynthesis.speak(utterance);
         }
     }, []);
 
-    // 🎯 Send CHEER_REQUEST at progress milestones
-// Normal: 25/50/75/100%
-// Fast mode: add ?fast=1 to URL → 10/20/30/40% for demo
+    // 🎯 Tell the Cheer Squad at 25/50/75/100% of a course (only if the person
+    // turned sharing on in the Cheer tab; the medicine is never sent).
 useEffect(() => {
-  if (!ownerId) return;
-
   const total = (durationDays || 0) * (timesPerDay || 0);
   if (!total) return;
 
-  // Option B: URL switch to accelerate milestones for demo
-  const params = new URLSearchParams(window.location.search);
-  const FAST = params.has('fast'); // e.g. https://yourapp.vercel.app/?fast=1
-  const MILESTONES = FAST ? [10, 20, 30, 40] : [25, 50, 75, 100];
-
   const progress = Math.floor((medsTaken / total) * 100);
-  const last = Number(localStorage.getItem('lastCheerMilestone') || 0);
-  const nextMilestone = MILESTONES.find(m => progress >= m && m > last);
+  // Remembered per course, so a new reminder starts from 0 again.
+  const course = localStorage.getItem('activeReminder') || '';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('lastCheerMilestone') || '{}') || {}; } catch {}
+  const last = saved.course === course ? Number(saved.last || 0) : 0;
+  const nextMilestone = [100, 75, 50, 25].find(m => progress >= m && m > last);
   if (!nextMilestone) return;
 
-  addSupportEvent(ownerId, {
-    type: 'CHEER_REQUEST',
-    milestone: nextMilestone,
-    message: `Reached ${nextMilestone}% of the course for ${reminderDrug || 'your meds'}.`
-  }).catch(err => console.error('CHEER_REQUEST write failed:', err));
-
-  localStorage.setItem('lastCheerMilestone', String(nextMilestone));
-}, [medsTaken, durationDays, timesPerDay, ownerId, reminderDrug]);
+  localStorage.setItem('lastCheerMilestone', JSON.stringify({ course, last: nextMilestone }));
+  notifySquad('CHEER_REQUEST', { milestone: nextMilestone })
+    .catch(err => console.warn('CHEER_REQUEST failed:', err?.message || err));
+}, [medsTaken, durationDays, timesPerDay]);
 
     useEffect(() => {
         const reminder = JSON.parse(localStorage.getItem("activeReminder"));
@@ -1641,11 +1540,7 @@ try {
   <div className="card support-card">
     <h3>🤝 Cheer</h3>
 
-    {/* Invite + manage your own Cheer Squad */}
-<CheerSquad onEditName={() => setOpenNameOnboarding(true)} />
-
-    {/* Master–detail list of people you're cheering */}
-    <CheeringHub />
+    <CheerTab initialCode={cheerJoinCode} />
   </div>
 )}
 
@@ -1704,14 +1599,6 @@ try {
   language={language}
 />
 
-<NameOnboardingModal
-  isOpen={openNameOnboarding}
-  onClose={(saved) => {
-    setOpenNameOnboarding(false);
-    // If they saved, we’ll get the new name via listenUserProfile
-  }}
-  defaultName={currentDisplayName}
-/>
 
       </div> {/* closes app-container */}
     </div>

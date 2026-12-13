@@ -83,14 +83,15 @@ const T = {
         a: (
           <ol>
             <li>
-              Open <b>🤝 Support</b> → <b>Create Invite Link</b>.
+              Open <b>🤝 Cheer</b>, pick a nickname, then tap <b>Invite a friend</b>.
             </li>
-            <li>Share the link with a supporter (family, friend, caregiver).</li>
+            <li>Send them the 6-letter code. It works once, for 48 hours.</li>
             <li>
-              When they accept, they can send encouragement; you’ll see it in{" "}
-              <b>Cheering Hub</b>.
+              They open <b>🤝 Cheer</b>, tap <b>Join</b> and enter the code. You’re then in each
+              other’s squad and can send cheers, nudges and check-ins.
             </li>
-            <li>You can remove supporters at any time from the Support screen.</li>
+            <li>No account is needed and your squad never sees your medicines. You can remove
+              anyone at any time.</li>
           </ol>
         ),
       },

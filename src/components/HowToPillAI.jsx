@@ -21,8 +21,8 @@ const HOWTO = {
           "Go to Chat → ask a medicine question (or tap the mic).",
           "Switch to Track → set your reminders (name, duration, times).",
           "Tap “Meds Taken” when a dose is due to log it and fill the progress bar.",
-          "Open Support → invite your Cheer Squad (share link) and get encouragement.",
-          "Try Learn → take a quiz and earn XP; check Earn for rewards."
+          "Open Cheer → invite your Cheer Squad (share a code) and get encouragement.",
+          "Try Learn → take a quiz and earn XP; check Earn for your level and badges."
         ]
       },
       {
@@ -65,24 +65,15 @@ const HOWTO = {
       },
       {
         type: "ol",
-        summary: "🤝 Support — invite your Cheer Squad",
+        summary: "🤝 Cheer — invite your Cheer Squad",
         items: [
-          "Open Support.",
-          "Tap Create Invite Link (or Invite).",
-          "Share the link by text/email/DM with family, friends, or a caregiver.",
-          "When they join, they’ll appear in your Support dashboard.",
-          "Supporters can send you encouragement; you’ll see it in Cheering Hub."
+          "Open Cheer and pick a nickname (no account needed).",
+          "Tap Invite a friend and send them the 6-letter code (works once, for 48 hours).",
+          "They open Cheer, tap Join and enter the code.",
+          "Send each other cheers, nudges and check-ins. Messages show under Messages.",
+          "Optional: turn on sharing so your squad hears when you miss a dose or hit 25/50/75/100% of a course."
         ],
-        after: "Tip: You can mask phone numbers; only initials/avatars show by default."
-      },
-      {
-        type: "ol",
-        summary: "🎉 Cheering Hub — see boosts from your supporters",
-        items: [
-          "Open Cheering Hub to view messages and reactions.",
-          "Reply with thanks or emojis. Positive nudges also appear in notifications.",
-          "Progress updates auto-post so supporters can celebrate milestones."
-        ]
+        after: "Your squad never sees which medicines you take."
       },
       {
         type: "ol",
@@ -91,7 +82,7 @@ const HOWTO = {
           "Open Learn and tap Start Quiz.",
           "Answer multiple-choice questions about your medicine (how it works, how to take, cautions).",
           "Tap Submit → see feedback. Correct answers give you XP.",
-          "Open Earn to see your XP total and rewards/badges."
+          "Open Earn to see your XP, level, streak and badges."
         ]
       },
       {

@@ -1095,3 +1095,21 @@ textarea.answer-box {
 .answer-extras { margin-top: 0.75rem; padding: 0.5rem 0.75rem; border-left: 3px solid #9aa5b1; background: rgba(154,165,177,0.08); font-size: 0.95em; }
 .answer-extras-label { font-weight: 600; margin-bottom: 0.25rem; }
 .answer-extras ul { margin: 0; padding-left: 1.1rem; }
+
+/* Cheer tab (src/cheer/CheerTab.jsx) */
+.cheer-tab .link,
+.cheer-start .link {
+  background: none;
+  border: none;
+  padding: 0 4px;
+  color: #1565c0;
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: none;
+}
+.cheer-tab .link.danger { color: #c62828; }
+.cheer-tab .link:disabled { opacity: 0.6; cursor: default; }
+.cheer-start .cs-pop-row { flex-wrap: wrap; }
+.cheer-start .cs-pop-row .form-input { flex: 1 1 180px; }
+.cheer-tab .cs-pop-row .cs-code-input { width: 8.5em; flex: 0 0 auto; letter-spacing: 2px; }

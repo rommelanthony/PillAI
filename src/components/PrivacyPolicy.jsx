@@ -9,10 +9,9 @@ const LOCAL_KEYS = [
   "nextDoseTime",
   "overdueMap",
   "lastCheerMilestone",
-  "isSupporter",
-  "ownerId",
-  "ownerName",
-  "supporterName",
+  "pillai:cheerSecret",
+  "pillai:cheerNickname",
+  "pillai:cheerShareProgress",
 ];
 
 /**
@@ -34,8 +33,8 @@ const T = {
     onDevice: [
       "Reminder setup (medicine name, duration/long-term, times per day, chosen times).",
       "Dose schedule and which doses you marked as taken.",
-      "Progress counters and milestones for cheering.",
-      "Support/cheer membership info you joined or created (IDs/names you entered).",
+      "Progress counters, XP and badges.",
+      "A random Cheer Squad key for this device (the server keeps only a scrambled copy).",
     ],
     noteLocal: "Stored using your browser’s localStorage on this device only.",
     hNotifications: "Notifications & permissions",
@@ -47,14 +46,15 @@ const T = {
     hSharing: "Sharing & third parties",
     sharing: [
       "We do not sell your data.",
-      "Cheer Squad links you share are private to people you send them to.",
+      "Cheer Squad (only if you use it): our server keeps your nickname, who is in your squad, open invite codes, and the preset messages you send and receive. Never your medicines, doses or times.",
+      "Cheer Squad messages are deleted after 30 days. If you turn on sharing, your squad is told when you miss a dose or reach 25/50/75/100% of a course, without saying which medicine.",
       "Aggregated, de-identified stats may be used to improve the prototype.",
     ],
     hChoices: "Your choices & control",
     choices: [
       "You can delete on-device data below (localStorage).",
       "You can disable notifications in your browser/device settings.",
-      "You can remove supporters and invites at any time.",
+      "You can remove anyone from your Cheer Squad, or tap Delete my Cheer Squad data in the Cheer tab to erase your nickname, links and messages from our server.",
     ],
     hMinors: "Minors",
     minors:
