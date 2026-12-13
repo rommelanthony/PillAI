@@ -275,6 +275,17 @@ def main():
         import db
         args.dsn = db.dsn()
 
+    if not args.dry_run and not os.environ.get('OPENAI_API_KEY'):
+        # A Windows *User* variable is not in a shell started before it was
+        # set; read it from the registry like patient_layer/db.py does.
+        try:
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'patient_layer'))
+            import db
+            k = db.openai_key()
+            if k:
+                os.environ['OPENAI_API_KEY'] = k
+        except Exception:
+            pass
     client = None if args.dry_run else OpenAI()
 
     with psycopg.connect(args.dsn) as conn:
