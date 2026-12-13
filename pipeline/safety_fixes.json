@@ -1,9 +1,257 @@
 {
  "_about": "Hand safety fixes that every scheduled refresh re-checks after regeneration. Each pattern is a regular expression; ALL must match the answer body. If a regeneration drops one, refresh_scheduled.py restores the most recent earlier version of that answer that still passes, and flags the answer for pharmacist re-review. Add a line here whenever a pharmacist or the owner makes a hand safety fix.",
  "fixes": [
-  {"answer_id": 1341, "label": "Chexate (methotrexate) dose", "require": ["ONCE A WEEK"]},
-  {"answer_id": 515, "label": "Codeine dose - children under 12", "require": ["under 12 years"]},
-  {"answer_id": 1466, "label": "Buprenorphine Naloxone BNM dose", "require": ["32 mg", "(?i)under (your|the) tongue|sublingual"]},
-  {"answer_id": 1268, "label": "Ativan (lorazepam) dose", "require": ["2 to 3 mg"]}
+  {
+   "answer_id": 1341,
+   "label": "Chexate (methotrexate) dose",
+   "require": [
+    "ONCE A WEEK"
+   ]
+  },
+  {
+   "answer_id": 515,
+   "label": "Codeine dose - children under 12",
+   "require": [
+    "under 12 years"
+   ]
+  },
+  {
+   "answer_id": 1466,
+   "label": "Buprenorphine Naloxone BNM dose",
+   "require": [
+    "32 mg",
+    "(?i)under (your|the) tongue|sublingual"
+   ]
+  },
+  {
+   "answer_id": 1268,
+   "label": "Ativan (lorazepam) dose",
+   "require": [
+    "2 to 3 mg"
+   ]
+  },
+  {
+   "answer_id": 13849,
+   "label": "Chexate how_to_take - weekly",
+   "require": [
+    "ONCE A WEEK"
+   ]
+  },
+  {
+   "answer_id": 13837,
+   "label": "Chexate missed dose - weekly",
+   "require": [
+    "ONCE A WEEK"
+   ]
+  },
+  {
+   "answer_id": 45,
+   "label": "Adrenaline dose - both EpiPen strengths",
+   "require": [
+    "0\\.3 mg",
+    "0\\.15 mg",
+    "30 kg"
+   ]
+  },
+  {
+   "answer_id": 11889,
+   "label": "Adrenaline how_to_take - both strengths",
+   "require": [
+    "0\\.3 mg",
+    "0\\.15 mg"
+   ]
+  },
+  {
+   "answer_id": 12623,
+   "label": "Codeine how_to_take - children under 12",
+   "require": [
+    "under 12 years",
+    "tonsil"
+   ]
+  },
+  {
+   "answer_id": 2279,
+   "label": "Warfarin dose - INR/interactions",
+   "require": [
+    "INR",
+    "(?i)aspirin"
+   ]
+  },
+  {
+   "answer_id": 15308,
+   "label": "Warfarin how_to_take - INR/interactions",
+   "require": [
+    "INR",
+    "(?i)aspirin"
+   ]
+  },
+  {
+   "answer_id": 2280,
+   "label": "Marevan side effects - 111 for bleeding",
+   "require": [
+    "111"
+   ]
+  },
+  {
+   "answer_id": 303,
+   "label": "Sublocade dose - not Temgesic",
+   "require": [
+    "Temgesic"
+   ]
+  },
+  {
+   "answer_id": 476,
+   "label": "Rivotril - injection vs tablets",
+   "require": [
+    "(?i)injection",
+    "(?i)tablets"
+   ]
+  },
+  {
+   "answer_id": 1851,
+   "label": "Rituximab dose - RA dose",
+   "require": [
+    "rheumatoid arthritis",
+    "1000 mg"
+   ]
+  },
+  {
+   "answer_id": 1113,
+   "label": "Infliximab dose - IV brands",
+   "require": [
+    "Remicade"
+   ]
+  },
+  {
+   "answer_id": 626,
+   "label": "Bisolvon Dry - no raw text, NZ poisons",
+   "require": [
+    "60 mL",
+    "0800 764 766"
+   ]
+  },
+  {
+   "answer_id": 1647,
+   "label": "Paracetamol+codeine - other paracetamol",
+   "require": [
+    "(?i)other medicine that contains paracetamol"
+   ]
+  },
+  {
+   "answer_id": 1253,
+   "label": "Lithium dose - fluids/NSAIDs",
+   "require": [
+    "(?i)ibuprofen",
+    "(?i)fluid"
+   ]
+  },
+  {
+   "answer_id": 1010,
+   "label": "Gliclazide - hypo response",
+   "require": [
+    "111",
+    "(?i)unconscious"
+   ]
+  },
+  {
+   "answer_id": 1331,
+   "label": "Biodone - never share/overdose signs",
+   "require": [
+    "(?i)never share",
+    "(?i)breathing"
+   ]
+  },
+  {
+   "answer_id": 1328,
+   "label": "Methadone BNM - overdose signs",
+   "require": [
+    "(?i)breathing"
+   ]
+  },
+  {
+   "answer_id": 1332,
+   "label": "Methatabs - overdose signs",
+   "require": [
+    "(?i)breathing"
+   ]
+  },
+  {
+   "answer_id": 15862,
+   "label": "Fentanyl patch - overdose signs",
+   "require": [
+    "(?i)breathing"
+   ]
+  },
+  {
+   "answer_id": 2259,
+   "label": "Oral vinorelbine dose - weekly",
+   "require": [
+    "ONCE A WEEK"
+   ]
+  },
+  {
+   "answer_id": 15254,
+   "label": "Oral vinorelbine how_to_take - weekly",
+   "require": [
+    "ONCE A WEEK"
+   ]
+  },
+  {
+   "answer_id": 15252,
+   "label": "Oral vinorelbine missed - weekly",
+   "require": [
+    "ONCE A WEEK"
+   ]
+  },
+  {
+   "answer_id": 1929,
+   "label": "Viagra dose - nitrates",
+   "require": [
+    "(?i)nitrate"
+   ]
+  },
+  {
+   "answer_id": 14741,
+   "label": "Viagra how_to_take - nitrates",
+   "require": [
+    "(?i)nitrate"
+   ]
+  },
+  {
+   "answer_id": 1932,
+   "label": "Silvasta dose - nitrates",
+   "require": [
+    "(?i)nitrate"
+   ]
+  },
+  {
+   "answer_id": 14746,
+   "label": "Silvasta how_to_take - nitrates",
+   "require": [
+    "(?i)nitrate"
+   ]
+  },
+  {
+   "answer_id": 1951,
+   "label": "Epilim dose - pregnancy",
+   "require": [
+    "(?i)unborn baby",
+    "(?i)contraception"
+   ]
+  },
+  {
+   "answer_id": 1955,
+   "label": "Epilim used_for - pregnancy",
+   "require": [
+    "(?i)unborn baby"
+   ]
+  },
+  {
+   "answer_id": 1460,
+   "label": "CellCept dose - pregnancy",
+   "require": [
+    "(?i)contraception"
+   ]
+  }
  ]
 }
