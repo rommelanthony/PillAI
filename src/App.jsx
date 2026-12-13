@@ -668,33 +668,24 @@ useEffect(() => {
     .catch(err => console.warn('CHEER_REQUEST failed:', err?.message || err));
 }, [medsTaken, durationDays, timesPerDay]);
 
+    // Next dose = the earliest saved dose that isn't taken and isn't more than
+    // 30 minutes past. Doses that just went off stay current, so opening the
+    // app from a reminder still shows Meds Taken. (This used to rebuild the
+    // times from scratch and skip any dose already past, so after a reminder
+    // fired and the app reopened, the dose could no longer be marked taken.)
     useEffect(() => {
         const reminder = JSON.parse(localStorage.getItem("activeReminder"));
         if (!reminder || !reminder.days || !reminder.timesPerDay) return;
 
-        const { days, timesPerDay } = reminder;
-        const today = new Date();
-        const now = today.getTime();
-
-        // Build all future dose times
-        const futureTimes = [];
-        for (let d = 0; d < days; d++) {
-            for (let t of dailyTimes) {
-                if (!t) continue;
-                const [hh, mm] = t.split(":").map(Number);
-                const dose = new Date();
-                dose.setDate(today.getDate() + d);
-                dose.setHours(hh, mm, 0, 0);
-                if (dose.getTime() > now) {
-                    futureTimes.push(dose);
-                }
-            }
-        }
-
-        if (futureTimes.length > 0) {
-            const next = futureTimes.sort((a, b) => a - b)[0];
-            setNextDoseTime(next);
-        }
+        const schedule = JSON.parse(localStorage.getItem('doseSchedule') || '[]');
+        const taken = new Set(JSON.parse(localStorage.getItem('takenTimestamps') || '[]'));
+        const from = Date.now() - 30 * 60 * 1000;
+        const next = schedule
+            .filter((ts) => !taken.has(ts))
+            .map((ts) => new Date(ts))
+            .filter((d) => d.getTime() > from)
+            .sort((x, y) => x - y)[0];
+        if (next) setNextDoseTime(next);
     }, [dailyTimes]);
 
 // [PILL-AI] Live countdown
