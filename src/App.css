@@ -1183,3 +1183,18 @@ textarea.answer-box {
   margin: 4px 0 8px;
 }
 .answer-box .answer-emergency-line { font-weight: 700; margin-bottom: 8px; }
+
+/* My medicines: leaflet cards (missed dose, welcome, brand change) */
+.medinfo-links { display: block; font-size: 0.85rem; margin-top: 2px; }
+.medinfo-sheet { background: #fff; border: 1px solid #e3e3e3; border-radius: 10px; padding: 10px 12px; margin: 6px 0; }
+.medinfo-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.medinfo-head h4 { margin: 0; font-size: 1.05rem; }
+.medinfo-fact { border-top: 1px solid #f0f0f0; padding-top: 8px; margin-top: 8px; }
+.medinfo-fact h5 { margin: 0 0 4px; font-size: 0.95rem; }
+.medinfo-text { font-size: 0.92rem; line-height: 1.4; white-space: pre-wrap; }
+.medinfo-forms { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 6px; }
+.medinfo-source { font-size: 0.78rem; margin-top: 4px; }
+.medinfo-source a { color: inherit; }
+.medinfo-brand { background: #f3f7ff; border: 1px solid #b9cdf5; border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 0.88rem; }
+.medinfo-brand-head { text-align: left; color: #1f3f86 !important; text-decoration: none !important; font-weight: 600; }
+.medinfo-sheet .draft-banner, .medinfo-brand .draft-banner { background: #fff3cd; border: 1px solid #f0c36d; border-radius: 6px; padding: 4px 8px; font-size: 0.8rem; margin: 4px 0; }
