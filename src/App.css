@@ -1128,3 +1128,22 @@ textarea.answer-box {
 .scan-option { border: 1px solid #4a90e2; background: #fff; color: #1a1a1a; border-radius: 999px; padding: 0.35rem 0.8rem; font-size: 0.9rem; }
 .scan-option.selected { background: #4a90e2; color: #fff; }
 .scan-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+
+/* Chat language toggle: the "this answer is in English" note and the hint
+   under the question box, shown when the app language isn't English. */
+.answer-box .answer-language-note {
+  background: #eef5ff;
+  border-left: 4px solid #3b82f6;
+  color: #1e3a5f;
+  padding: 8px 10px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  font-size: 0.95em;
+}
+.answer-disclaimer > div + div { margin-top: 4px; }
+.ask-language-hint {
+  font-size: 0.85em;
+  color: #555;
+  margin: 4px 0 8px;
+}
+.answer-box .answer-emergency-line { font-weight: 700; margin-bottom: 8px; }

@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import logo from './assets/pill-ai-logo.png'; // ✅ Updated image import
 import ChatReply from './components/ChatReply.jsx';
+import { chatStrings, CHAT_LANGS, LANG_TAG } from './i18n/chat.js';
 import { useSwipeable } from 'react-swipeable';
 import { LearnCard } from './LearnCard.jsx';
 import { NUDGE_MS, buildNudgeTitle, buildNudgeBody } from './notifications/nudgeCopy';
@@ -43,7 +44,18 @@ let overdueCheckInFlight = false;
 
 function App() {
   const [loading, setLoading] = useState(false);
-    const [language, setLanguage] = useState('English');
+    // The chosen language is remembered on this phone only (no account).
+    const [language, setLanguageState] = useState(() => {
+      try {
+        const saved = localStorage.getItem('pillai.language');
+        return CHAT_LANGS.includes(saved) ? saved : 'English';
+      } catch { return 'English'; }
+    });
+    const setLanguage = (lang) => {
+      const next = CHAT_LANGS.includes(lang) ? lang : 'English';
+      setLanguageState(next);
+      try { localStorage.setItem('pillai.language', next); } catch { /* private mode */ }
+    };
     const [question, setQuestion] = useState('');
     const [reply, setReply] = useState(null);         // last /api/ask reply
     const chatHistoryRef = useRef([]);                 // recent user questions (no answers kept)
@@ -241,6 +253,8 @@ function autosizeTextarea(el) {
 
 // Keep it sized when the text or UI language changes
 useEffect(() => { autosizeTextarea(questionRef.current); }, [question, language]);
+// Screen readers and fonts follow the chosen language.
+useEffect(() => { try { document.documentElement.lang = LANG_TAG[language] || 'en-NZ'; } catch { /* no DOM */ } }, [language]);
 
         // 🔔 Gentle periodic beep while the model is thinking
 const thinkingBeepRef = useRef({ ctx: null, intervalId: null });
@@ -581,7 +595,9 @@ async function streamAnswerForText(initialQuestion, options = {}, extra = {}) {
   } catch (err) {
     if (err?.name !== 'AbortError') {
       console.error(err);
-      const msg = 'Sorry, Pill-AI can’t answer right now. Please try again, or ask your pharmacist, or call Healthline on 0800 611 116. In an emergency call 111.';
+      const cs = chatStrings(language);
+      // Always include the English, so the 111 line can't be lost in translation.
+      const msg = cs.isEnglish ? cs('error') : `${cs('error')}\n\n${cs.english('error')}`;
       setReply({ route: 'unavailable', text: msg, options: [] });
       setAnswer(msg);
     }
@@ -610,7 +626,10 @@ async function submitQuestionStreaming(e) {
 
 function speakAnswer(text) {
   const utterance = new SpeechSynthesisUtterance(text);
-  const lang = BCP47[language] || 'en-US';
+  // Answers are English (pharmacist-checked translations aren't ready), so
+  // read them with an English voice. A Māori or Mandarin voice reading
+  // English medicine text is hard to follow.
+  const lang = 'en-NZ';
   utterance.lang = lang;
 
   // Try to pick a matching voice if available
@@ -1076,6 +1095,7 @@ const nextDoseMs = nextDoseTime
     onChange={(e) => setQuestion(e.target.value)}
     rows={1}
     aria-label="Ask a medication question"
+    lang={LANG_TAG[language] || 'en-NZ'}
     onInput={(e) => autosizeTextarea(e.currentTarget)}
     onKeyDown={(e) => {
       // Enter = new line; Ctrl/Cmd+Enter = submit
@@ -1085,6 +1105,10 @@ const nextDoseMs = nextDoseTime
     }}
   />
 </div>
+
+{language !== 'English' && (
+  <p className="ask-language-hint" lang={LANG_TAG[language]}>{chatStrings(language)('askInEnglishHint')}</p>
+)}
 
 <button className="send-button" type="submit" disabled={loading}>
   {loading ? t('thinking') : t('send')}
@@ -1103,7 +1127,7 @@ const nextDoseMs = nextDoseTime
   </button>
 )}
 
-<ChatReply reply={reply} onOption={handleReplyOption} disabled={loading} />
+<ChatReply reply={reply} onOption={handleReplyOption} disabled={loading} language={language} />
 
 
                 </form>
