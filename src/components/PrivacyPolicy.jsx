@@ -35,6 +35,7 @@ const T = {
       "Dose schedule and which doses you marked as taken.",
       "Progress counters, XP and badges.",
       "A random Cheer Squad key for this device (the server keeps only a scrambled copy).",
+      "Details you confirm from a scanned pharmacy label (medicine, directions, quantity, repeats, date). The label is read on your phone; the photo is never uploaded and is deleted once read.",
     ],
     noteLocal: "Stored using your browser’s localStorage on this device only.",
     hNotifications: "Notifications & permissions",
