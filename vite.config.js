@@ -44,7 +44,7 @@ export default defineConfig({
         // a 6.2MB download on mobile data. They load from the network instead.
         // These files badly need re-encoding — 900KB for an avatar is ~50x too
         // big — after which they can come back into the precache.
-        globIgnores: ['**/assets/*.png'],
+        globIgnores: ['**/assets/*.png', 'review/**'],
       },
 
       // Single source of truth for the manifest. public/manifest.webmanifest
