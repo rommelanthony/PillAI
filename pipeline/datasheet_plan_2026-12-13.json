@@ -1,0 +1,12 @@
+[
+ {"medicine_id": 27,  "file": "dp-allopurinoltab.pdf", "url": "https://www.medsafe.govt.nz/profs/Datasheet/d/dp-allopurinoltab.pdf", "form": "Tablet"},
+ {"medicine_id": 155, "file": "Apoclomipraminetab.pdf", "url": "https://www.medsafe.govt.nz/profs/Datasheet/a/Apoclomipraminetab.pdf", "form": "Film coated tablet"},
+ {"medicine_id": 183, "file": "DaptomycinDrReddyinj.pdf", "url": "https://www.medsafe.govt.nz/profs/Datasheet/d/DaptomycinDrReddyinj.pdf", "form": "Powder for injection"},
+ {"medicine_id": 402, "file": "lisinopriltab.pdf", "url": "https://www.medsafe.govt.nz/profs/Datasheet/l/lisinopriltab.pdf", "form": "Tablet"},
+ {"medicine_id": 412, "file": "losartanactavistab.pdf", "url": "https://www.medsafe.govt.nz/profs/Datasheet/l/losartanactavistab.pdf", "form": "Film coated tablet"},
+ {"medicine_id": 439, "file": "MetoclopramideActavistab.pdf", "url": "https://www.medsafe.govt.nz/profs/Datasheet/m/MetoclopramideActavistab.pdf", "form": "Film coated tablet"},
+ {"medicine_id": 659, "file": "terbinafine-DRLAtab.pdf", "url": "https://www.medsafe.govt.nz/profs/Datasheet/t/terbinafine-DRLAtab.pdf", "form": "Tablet"},
+ {"medicine_id": 481, "file": "HabitrolTTS.pdf", "url": "https://www.medsafe.govt.nz/profs/Datasheet/h/HabitrolTTS.pdf", "form": "Transdermal patch"},
+ {"medicine_id": 574, "file": "SudafedSinusAndNasalDecongestanttab.pdf", "url": "https://www.medsafe.govt.nz/profs/Datasheet/s/SudafedSinusAndNasalDecongestanttab.pdf", "form": "Tablet"},
+ {"medicine_id": 729, "file": "VitD3cap.pdf", "url": "https://www.medsafe.govt.nz/profs/Datasheet/v/VitD3cap.pdf", "form": "Soft gelatin capsule"}
+]

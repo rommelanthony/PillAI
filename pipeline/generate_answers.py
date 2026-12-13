@@ -232,7 +232,7 @@ def system_for(form, source_type):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dsn', required=True)
+    ap.add_argument('--dsn', help='default: built from PILLAI_DB_PASSWORD (patient_layer/db.py)')
     # NOTE: there is no plain "gpt-5.6" — the 5.6 family ships as three named
     # variants (luna / terra / sol). Luna is the cheap one and is the right
     # default for a 2,318-call offline batch; sol costs roughly 15x for work
@@ -270,6 +270,10 @@ def main():
     args = ap.parse_args()
     if args.ids:
         args.regenerate = True
+    if not args.dsn:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'patient_layer'))
+        import db
+        args.dsn = db.dsn()
 
     client = None if args.dry_run else OpenAI()
 
