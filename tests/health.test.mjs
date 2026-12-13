@@ -199,3 +199,35 @@ test('planned reminders: no medicine names, carer name shown, refill nudge', () 
     assert.match(r.tag, /^(hmed|refill):/);
   }
 });
+
+test('half tablets count down at half speed', () => {
+  const t0 = at(2026, 12, 1, 7);
+  let s = H.addMed({ name: 'Warfarin', dosesPerDay: 1, unitsPerDose: 0.5, supply: 30 }, t0);
+  const id = s.meds[0].id;
+  H.logDose(id, at(2026, 12, 1, 18));
+  H.logDose(id, at(2026, 12, 2, 18));
+  s = H.load();
+  const r = H.refillStatus(s.meds[0], s.doses, at(2026, 12, 3));
+  assert.equal(r.left, 29);
+  assert.equal(r.days, 58);
+  s = H.updateMed(id, { supply: 29 }, at(2026, 12, 3));
+  assert.equal(s.meds[0].supply, 30, 'unchanged count is kept');
+});
+
+test('label with a half tablet keeps 0.5; label without tablets each time shows no countdown', () => {
+  store.set('pillai:labelSupply', JSON.stringify({
+    warfarin: { medicine: 'Warfarin', quantity: 50, unitsPerDose: 0.5, timesPerDay: 1, repeats: null, dispensedDate: null, scannedAt: '2026-12-10T01:00:00.000Z' },
+    cilazapril: { medicine: 'Cilazapril', quantity: 90, unitsPerDose: null, timesPerDay: 1, repeats: 1, dispensedDate: null, scannedAt: '2026-12-10T01:05:00.000Z' },
+  }));
+  let s = H.importLabelSupply(at(2026, 12, 10, 15));
+  const w = s.meds.find((m) => m.name === 'Warfarin');
+  const c = s.meds.find((m) => m.name === 'Cilazapril');
+  assert.equal(w.unitsPerDose, 0.5);
+  assert.equal(H.refillStatus(w, s.doses, at(2026, 12, 10, 15)).days, 100);
+  assert.equal(c.unitsPerDose, null);
+  assert.equal(c.supply, 90);
+  assert.equal(H.refillStatus(c, s.doses, at(2026, 12, 10, 15)).tracked, false);
+  // Once the user enters it, the countdown starts.
+  s = H.updateMed(c.id, { unitsPerDose: 1 }, at(2026, 12, 11));
+  assert.equal(H.refillStatus(s.meds.find((m) => m.id === c.id), s.doses, at(2026, 12, 11)).days, 90);
+});

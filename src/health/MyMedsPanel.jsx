@@ -113,7 +113,7 @@ export default function MyMedsPanel() {
           <span className="refill-actions">
             {!r.ordered && <button className="chip" onClick={() => commit(H.markOrdered(m.id), { resync: true })}>I've ordered it</button>}
             <button className="chip" onClick={() => {
-              const n = window.prompt(`How many ${m.unitsPerDose > 1 ? 'tablets/doses' : 'tablets/doses'} in the new pack?`, String(m.supply || 30));
+              const n = window.prompt('How many tablets/doses in the new pack?', String(m.supply || 30));
               if (n && Number(n) > 0) { commit(H.addSupply(m.id, Number(n)), { resync: true }); flash('Supply updated'); }
             }}>Picked up</button>
           </span>
@@ -176,7 +176,7 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash }) {
         <div className="form-row">
           <div className="form-group">
             <label>Tablets/doses each time</label>
-            <input type="number" min="1" max="20" value={form.unitsPerDose} onChange={set('unitsPerDose')} />
+            <input type="number" min="0.25" max="20" step="0.25" placeholder="e.g. 1 or 0.5" value={form.unitsPerDose ?? ''} onChange={set('unitsPerDose')} />
           </div>
           <div className="form-group">
             <label>Times a day</label>
@@ -242,6 +242,7 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash }) {
                   {m.dosesPerDay ? `${today}/${m.dosesPerDay} today` : `${today} today (as needed)`}
                   {m.times?.length ? ` · ${m.times.join(', ')}` : ''}
                   {r.tracked ? ` · ${r.left} left (~${r.days} day${r.days === 1 ? '' : 's'})` : ''}
+                  {!r.tracked && m.supply != null && !m.unitsPerDose ? ' · add tablets each time (✏️) to count down supply' : ''}
                   {m.repeatsLeft != null ? ` · ${m.repeatsLeft} repeat${m.repeatsLeft === 1 ? '' : 's'}` : ''}
                 </span>
               </div>
@@ -255,7 +256,7 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash }) {
                 <button className="chip" title="Edit" onClick={() => setForm({
                   id: m.id, name: m.name, dosesPerDay: m.dosesPerDay, unitsPerDose: m.unitsPerDose,
                   times: m.times?.length ? m.times : Array(m.dosesPerDay > 4 ? 4 : m.dosesPerDay).fill(''),
-                  supply: r.left ?? '', repeatsLeft: m.repeatsLeft ?? '', lowDays: m.lowDays,
+                  supply: r.left ?? m.supply ?? '', repeatsLeft: m.repeatsLeft ?? '', lowDays: m.lowDays,
                 })}>✏️</button>
                 <button className="chip" title="Remove" onClick={() => {
                   if (window.confirm(`Remove ${m.name} and its dose history?`)) commit(H.removeMed(m.id), { resync: true });
