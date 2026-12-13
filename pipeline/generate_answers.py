@@ -194,6 +194,10 @@ is given by injection or infusion, say a doctor or nurse gives it.
 - SIDE EFFECTS: name the effects the section grades as common or very common, \
 then any serious effects the reader must act on, with what to do. Use the \
 section's own grading words if it grades them; never invent a frequency.
+- A data sheet can carry a paragraph about a DIFFERENT active ingredient by \
+mistake (a pseudoephedrine-only data sheet had a paracetamol overdose paragraph \
+about fatal liver damage). Leave out anything the section ties to an ingredient \
+this medicine does not contain.
 - Never mention the data sheet, the section, "prescribers" or "clinicians".
 """
 
