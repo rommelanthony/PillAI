@@ -73,6 +73,28 @@ export async function cancelReminder({ timestamp }) {
   return { success: true, cancelled: gone.length };
 }
 
+/**
+ * Replace every reminder whose tag starts with `prefix` by `reminders`
+ * ([{ title, body, sendAt, tag }]). Used by My medicines (tags "hmed:" and
+ * "refill:") so it never touches the single-medicine reminder's "dose:" tags.
+ * Call syncReminders() afterwards.
+ */
+export async function replaceReminders(prefix, reminders) {
+  const list = load();
+  const keep = list.filter((r) => !r.tag.startsWith(prefix));
+  const gone = list.filter((r) => r.tag.startsWith(prefix)).map((r) => r.tag);
+  const next = reminders.map((r) => ({ tag: r.tag, title: r.title, body: r.body, at: new Date(r.sendAt).toISOString() }));
+  const nextTags = new Set(next.map((r) => r.tag));
+  save([...keep, ...next]);
+  await cancelScheduled(gone.filter((t) => !nextTags.has(t)));
+  return { success: true, scheduled: next.length };
+}
+
+/** Cancel only the reminders whose tag starts with `prefix`. */
+export async function cancelRemindersByPrefix(prefix) {
+  return replaceReminders(prefix, []);
+}
+
 /** Cancel everything Pill-AI has scheduled. */
 export async function cancelAllReminders() {
   const list = load();

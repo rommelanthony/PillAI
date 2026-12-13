@@ -8,7 +8,7 @@ import { useSwipeable } from 'react-swipeable';
 import { LearnCard } from './LearnCard.jsx';
 import { NUDGE_MS, buildNudgeTitle, buildNudgeBody } from './notifications/nudgeCopy';
 import {
-  scheduleReminder, cancelReminder, cancelAllReminders, syncReminders,
+  scheduleReminder, cancelReminder, cancelRemindersByPrefix, syncReminders,
   ensureReminderPermission, isNativeApp, onReminderTap,
 } from './notifications/api';
 import CheerTab from './cheer/CheerTab.jsx';
@@ -21,6 +21,9 @@ import IosInstallHint from './IosInstallHint';
 import { recordDoseTaken, dayKey } from './gamification/actions';
 import { apiUrl } from './apiBase';
 import { addMyMed } from './myMeds';
+import MyMedsPanel from './health/MyMedsPanel.jsx';
+import { logDoseByName } from './health/store';
+import { syncHealthReminders } from './health/reminders';
 
 
 
@@ -825,7 +828,8 @@ useEffect(() => {
     // Track tab when a reminder is tapped, and show an in-app toast when a web
     // reminder fires while the page is open.
     useEffect(() => {
-        syncReminders().catch((e) => console.warn('[reminders] sync failed', e));
+        // Also reschedules My medicines dose times and repeat nudges, then syncs.
+        syncHealthReminders();
         const offTap = onReminderTap(() => goToTab('track'));
         const onFire = (e) => {
             if (document.visibilityState === 'visible') showToast(e.detail?.title || 'Reminder', e.detail?.body || '');
@@ -1238,8 +1242,8 @@ const nextDoseMs = nextDoseTime
                                     alert("Your progress is saved, but reminders are switched off. Allow notifications for Pill-AI in your phone's settings to get reminders.");
                                 }
 
-                                // A new reminder replaces the old one.
-                                await cancelAllReminders();
+                                // A new reminder replaces the old one (My medicines reminders are kept).
+                                await cancelRemindersByPrefix('dose:');
 
 
                                 const now = new Date();
@@ -1394,6 +1398,15 @@ try {
                                     const updatedSchedule = schedule.filter(ts => ts !== nextDoseTime.toISOString());
                                     localStorage.setItem("doseSchedule", JSON.stringify(updatedSchedule));
 
+                                    // 📅 My medicines: log the dose for streaks, the calendar and the refill count
+                                    try {
+                                      const active = JSON.parse(localStorage.getItem('activeReminder') || '{}');
+                                      logDoseByName(active.medicine || reminderDrug, active.timesPerDay || timesPerDay, new Date());
+                                      window.dispatchEvent(new Event('pillai:health'));
+                                    } catch (err) {
+                                      console.warn('Dose log failed:', err);
+                                    }
+
                                     // 🏆 XP: on-time dose, then full day and streak milestones
                                     try {
                                       const todayKey = dayKey();
@@ -1458,7 +1471,7 @@ try {
     className="cancel-button small"
     onClick={async () => {
       try {
-        await cancelAllReminders();
+        await cancelRemindersByPrefix('dose:'); // keeps My medicines reminders
 
         localStorage.removeItem("activeReminder");
         localStorage.removeItem("doseSchedule");
@@ -1498,6 +1511,8 @@ try {
                         <p>{t('completedAll')}</p>
                     </div>
                 )}
+
+                <MyMedsPanel />
                   </div>
                 )}
 
