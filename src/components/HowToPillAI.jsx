@@ -229,7 +229,7 @@ const HOWTO = {
           "Alu i le Talanoaga → fesili i se fesili e uiga i vaila‘au (po‘o kiliki le mic).",
           "Sui i le Siaki → seti au fa‘amanatu (igoa, umi, taimi).",
           "Oomi “Meds Taken” pe a oo le taimi ina ia faamauina ma faatumu le pa alualu i luma.",
-          "Tatala Lagi → valaaulia lau Cheer Squad (fa‘asoa se code) ma maua le uunaiga.",
+          "Tatala Lagolago → valaaulia lau Cheer Squad (fa‘asoa se code) ma maua le uunaiga.",
           "Taumafai A‘oa‘o → fai se suega ma maua XP; siaki Maua mo fa‘ailoga."
         ]
       },
@@ -273,11 +273,11 @@ const HOWTO = {
       },
       {
         type: "ol",
-        summary: "🤝 Lagi — valaaulia lau Cheer Squad",
+        summary: "🤝 Lagolago — valaaulia lau Cheer Squad",
         items: [
-          "Tatala Lagi ma filifili se igoa fa‘apuupuu (e lē mana‘omia se account).",
+          "Tatala Lagolago ma filifili se igoa fa‘apuupuu (e lē mana‘omia se account).",
           "Oomi Invite a friend ma lafo le code e 6 mata‘itusi (e tasi lava ona fa‘aaogā, mo le 48 itula).",
-          "Latou te tatala Lagi, oomi Join ma tusi le code.",
+          "Latou te tatala Lagolago, oomi Join ma tusi le code.",
           "Lafo fa‘amalosi‘au, fa‘amanatu ma siaki atu le tasi i le isi. E aliali fe‘au i lalo o Messages.",
           "Filifiliga: ki le fa‘asoa ina ia iloa e lau ‘au pe a misi se inuga, po‘o pe a o‘o i le 25/50/75/100% o se taamilosaga vaila‘au."
         ],

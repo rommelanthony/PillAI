@@ -155,7 +155,7 @@ const labels = {
     tabVoice: 'Leo',
     tabLearn: 'Ao',
     tabEarn: 'Maua',
-    tabSupport: 'Lagi',
+    tabSupport: 'Lagolago',
     languageLabel: 'Gagana:',
     medicinesChat: 'TALANOAGA O VAILAʻAU',
     askPlaceholder: '💡 Fesili e uiga i vailaʻau',

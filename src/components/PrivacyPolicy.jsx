@@ -124,7 +124,7 @@ const T = {
       "E lē aoina pe teu e Pill-AI ni fa‘amatalaga patino e uiga iā te oe. E fa‘agasolo ou fesili i se auala e lē mafai ona iloa ai se tagata. Aua le fa‘alagolago i Pill-AI mo fa‘ai‘uga fa‘afoma‘i—ia fesili pea i se foma‘i.",
     hCollect: "O le ā mea matou te aoina",
     weCollect: [
-      "E lē mana‘omia se teugatupe. E lē matou fesili mo lou igoa, īmeili, po o lou tuatusi.",
+      "E lē mana‘omia se account. E lē matou fesili mo lou igoa, īmeili, po o lou tuatusi.",
       "E lē siiina e le app se tala‘aga o vaila‘au i a matou ‘au‘aunaga.",
       "E lē matou taumafai e aoina fa‘amatalaga ma‘ale‘ale.",
     ],
@@ -154,7 +154,7 @@ const T = {
     choices: [
       "E mafai ona e tapeina fa‘amatalaga i le masini i lalo (localStorage).",
       "E mafai ona e tapē fa‘asilasilaga i seti a le browser/masini.",
-      "E mafai ona e aveese so‘o se tasi mai lau Cheer Squad, po‘o le oomi o le Delete my Cheer Squad data i le itulau Lagi e tape ai lou igoa fa‘apuupuu, so‘otaga ma fe‘au mai la matou ‘au‘aunaga.",
+      "E mafai ona e aveese so‘o se tasi mai lau Cheer Squad, po‘o le oomi o le Delete my Cheer Squad data i le itulau Lagolago e tape ai lou igoa fa‘apuupuu, so‘otaga ma fe‘au mai la matou ‘au‘aunaga.",
     ],
     hMinors: "Fanau laiti",
     minors:

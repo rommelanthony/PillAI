@@ -416,9 +416,9 @@ const T = {
         q: "E fa‘apefea vala‘auga a le Cheer Squad?",
         a: (
           <ol>
-            <li>Tatala le <b>🤝 Lagi</b>, filifili se igoa fa‘apuupuu, ona oomi lea o le <b>Invite a friend</b>.</li>
+            <li>Tatala le <b>🤝 Lagolago</b>, filifili se igoa fa‘apuupuu, ona oomi lea o le <b>Invite a friend</b>.</li>
             <li>Lafo i ai le code e 6 mata‘itusi. E tasi lava ona fa‘aaogā, ma e aogā mo le 48 itula.</li>
-            <li>Latou te tatala le <b>🤝 Lagi</b>, oomi le <b>Join</b> ma tusi le code. Ona lua i ai lea i le ‘au a le tasi ma le isi, ma e mafai ona lafo fa‘amalosi‘au, fa‘amanatu ma siaki atu.</li>
+            <li>Latou te tatala le <b>🤝 Lagolago</b>, oomi le <b>Join</b> ma tusi le code. Ona lua i ai lea i le ‘au a le tasi ma le isi, ma e mafai ona lafo fa‘amalosi‘au, fa‘amanatu ma siaki atu.</li>
             <li>E lē mana‘omia se account, ma e lē va‘ai lau ‘au i ou vaila‘au. E mafai ona e aveese so‘o se tasi i so‘o se taimi.</li>
           </ol>
         ),
