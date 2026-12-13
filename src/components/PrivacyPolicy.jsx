@@ -92,6 +92,7 @@ const T = {
       "Te mahere horopeta me ngā horopeta i tohua e koe kua tangohia.",
       "Ngā kaute ahunga, XP me ngā tohu.",
       "He kī Cheer Squad matapōkere mō tēnei pūrere (he kape kua whakapōrearea anake kei tō mātou tūmau).",
+      "Ngā taipitopito ka whakaūngia e koe mai i tētahi tohu toa rongoā kua matawaitia (te rongoā, ngā tohutohu, te nui, ngā rongoā tāpiri, te rā). Ka pānuitia te tohu ki tō waea; kāore rawa te whakaahua e tukuna atu, ā, ka mukua ina oti te pānui.",
     ],
     noteLocal:
       "Ka rokirokia mā te localStorage o tō pūtirotiro, i tēnei pūrere anake.",
@@ -142,6 +143,7 @@ const T = {
       "Kalena o inuga ma inuga na e fa‘ailogaina ua ‘Meds Taken’.",
       "Faitauga o le alualu i luma, XP ma fa‘ailoga.",
       "O se ki fa‘afuase‘i a le Cheer Squad mo lenei masini (e na‘o se kopi ua fa‘afenumiina e teu e la matou ‘au‘aunaga).",
+      "Fa‘amatalaga e te fa‘amaonia mai se pepa a le fale talavai na sikenaina (vaila‘au, fa‘atonuga, aofa‘i, toe fa‘atumu, aso). E faitau le pepa i lau telefoni; e lē lafoina lava le ata, ma e tapeina pe a uma ona faitau.",
     ],
     noteLocal:
       "E teu i le localStorage a le browser i lenei masini na o ia.",
@@ -192,6 +194,7 @@ const T = {
       "剂量日程以及你标记为已服用的记录。",
       "进度计数、XP 和徽章。",
       "本设备的一个随机加油小队密钥（服务器只保存其不可还原的处理后副本）。",
+      "你从扫描的药房标签中确认的信息（药品、用法、数量、续配次数、日期）。标签在你的手机上读取；照片绝不会上传，读取后即删除。",
     ],
     noteLocal: "仅存储在此设备的浏览器 localStorage 中。",
     hNotifications: "通知与权限",

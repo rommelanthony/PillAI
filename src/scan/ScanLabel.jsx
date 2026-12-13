@@ -5,6 +5,9 @@ import React, { useState } from 'react';
 import { canScanLabels, scanLabelText } from './ocr';
 import { buildNameIndex, parseLabel, daysOfSupply } from './labelParser';
 import { saveLabelSupply } from './supply';
+import { scanStrings } from '../i18n/scan.js';
+import { useUiLanguage } from '../i18n/useUiLanguage.js';
+import { Both } from '../i18n/Both.jsx';
 
 let indexPromise = null;
 const loadIndex = () => {
@@ -12,22 +15,17 @@ const loadIndex = () => {
   return indexPromise;
 };
 
+// Labels, placeholders and hints are in src/i18n/scan.js.
 const FIELDS = [
-  { key: 'medicine', label: '💊 Medicine', required: true },
-  { key: 'strength', label: '⚖️ Strength', type: 'text', placeholder: 'e.g. 500 mg' },
-  { key: 'directions', label: '📝 Directions', type: 'text', placeholder: 'As written on the label' },
-  { key: 'unitsPerDose', label: '🔢 How many each time', type: 'number', placeholder: 'e.g. 1' },
-  { key: 'timesPerDay', label: '🔁 Times per day', type: 'times' },
-  { key: 'quantity', label: '📦 Quantity supplied', type: 'number', placeholder: 'e.g. 60' },
-  { key: 'repeats', label: '🔄 Repeats left', type: 'number', placeholder: 'e.g. 2' },
-  { key: 'dispensedDate', label: '📅 Date dispensed', type: 'date' },
+  { key: 'medicine', icon: '💊', required: true },
+  { key: 'strength', icon: '⚖️', type: 'text' },
+  { key: 'directions', icon: '📝', type: 'text' },
+  { key: 'unitsPerDose', icon: '🔢', type: 'number' },
+  { key: 'timesPerDay', icon: '🔁', type: 'times' },
+  { key: 'quantity', icon: '📦', type: 'number' },
+  { key: 'repeats', icon: '🔄', type: 'number' },
+  { key: 'dispensedDate', icon: '📅', type: 'date' },
 ];
-
-const HINT = {
-  found: 'Read from the label. Check it matches.',
-  choose: 'We read more than one possibility. Pick the one on your label.',
-  missing: "We couldn't read this clearly. Type it from the label, or leave it blank if it isn't there.",
-};
 
 function initialValues(parsed) {
   const v = {};
@@ -40,6 +38,7 @@ function initialValues(parsed) {
 }
 
 export default function ScanLabel({ onConfirm }) {
+  const t = scanStrings(useUiLanguage());
   const [phase, setPhase] = useState('idle'); // idle | scanning | review | error
   const [error, setError] = useState('');
   const [parsed, setParsed] = useState(null);
@@ -55,7 +54,7 @@ export default function ScanLabel({ onConfirm }) {
       const [text, index] = await Promise.all([scanLabelText(), loadIndex()]);
       const result = parseLabel(text, index);
       if (!text.trim() || result.lineCount < 2) {
-        setError("We couldn't read that label. Try again in good light with the label flat, or type the details in.");
+        setError('readFail');
         setPhase('error');
         return;
       }
@@ -65,7 +64,7 @@ export default function ScanLabel({ onConfirm }) {
       setPhase('review');
     } catch (e) {
       if (e?.code === 'cancelled') { setPhase('idle'); return; }
-      setError("Scanning didn't work this time. You can type the details in instead.");
+      setError('scanFail');
       setPhase('error');
     }
   };
@@ -100,27 +99,29 @@ export default function ScanLabel({ onConfirm }) {
 
   if (phase === 'idle' || phase === 'scanning' || phase === 'error') {
     return (
-      <div className="scan-label">
+      <div className="scan-label" lang={t.tag}>
         <button type="button" className="send-button scan-button" onClick={start} disabled={phase === 'scanning'}>
-          {phase === 'scanning' ? '🔎 Reading label…' : '📷 Scan pharmacy label'}
+          {phase === 'scanning' ? `🔎 ${t('reading')}` : `📷 ${t('scanButton')}`}
         </button>
-        <p className="scan-note">Reads the sticker your pharmacy put on the box. The photo stays on your phone and is deleted once it's read.</p>
-        {phase === 'error' && <p className="scan-error" role="alert">{error}</p>}
+        <p className="scan-note">{t('scanNote')}</p>
+        {phase === 'error' && <p className="scan-error" role="alert">{t(error)}</p>}
       </div>
     );
   }
 
   return (
-    <div className="scan-review" aria-label="Check what we read from your label">
-      <h4>Check each detail against your label</h4>
-      <p className="scan-note">Tick each one when it matches. Change anything that's wrong. Leave a box empty if it isn't on the label.</p>
+    <div className="scan-review" aria-label={t('reviewAria')} lang={t.tag}>
+      <Both as="h4" parts={t.both('reviewHeading')} />
+      <Both as="p" className="scan-note" parts={t.both('reviewNote')} />
 
-      {FIELDS.map(({ key, label, type, placeholder, required }) => {
+      {FIELDS.map(({ key, icon, type, required }) => {
+        const label = `${icon} ${t('fields')[key]}`;
+        const placeholder = t('placeholders')[key] || '';
         const f = parsed[key];
         const id = `scan-${key}`;
         return (
           <div className={`form-group scan-field scan-${f.state}`} key={key}>
-            <label htmlFor={id}>{label}{required ? ' (needed)' : ''}</label>
+            <label htmlFor={id}>{label}{required ? ` ${t('needed')}` : ''}</label>
 
             {f.state === 'choose' && (
               <div className="scan-options" role="radiogroup" aria-label={label}>
@@ -131,7 +132,7 @@ export default function ScanLabel({ onConfirm }) {
                       className={`scan-option${values[key] === val ? ' selected' : ''}`}
                       aria-pressed={values[key] === val}
                       onClick={() => set(key, val)}>
-                      {key === 'timesPerDay' && o === 'not daily' ? 'Not every day' : val}
+                      {key === 'timesPerDay' && o === 'not daily' ? t('notEveryDay') : val}
                     </button>
                   );
                 })}
@@ -140,33 +141,33 @@ export default function ScanLabel({ onConfirm }) {
 
             {type === 'times' ? (
               <select id={id} value={values[key]} onChange={(e) => set(key, e.target.value)}>
-                <option value="">Not on label</option>
+                <option value="">{t('notOnLabelOption')}</option>
                 {[1, 2, 3, 4].map((n) => <option key={n} value={String(n)}>{n}</option>)}
-                <option value="as needed">Only when needed</option>
+                <option value="as needed">{t('onlyWhenNeeded')}</option>
               </select>
             ) : (
               <input id={id} type={type === 'number' ? 'number' : type === 'date' ? 'date' : 'text'}
                 inputMode={type === 'number' ? 'decimal' : undefined}
                 min={type === 'number' ? 0 : undefined}
-                placeholder={placeholder || (key === 'medicine' ? 'Name on the label' : '')}
+                placeholder={placeholder}
                 value={values[key]} onChange={(e) => set(key, e.target.value)} />
             )}
 
-            <small className="scan-hint">{HINT[f.state]}</small>
+            <small className="scan-hint">{t('hints')[f.state]}</small>
             <label className="inline-check scan-check">
               <input type="checkbox" checked={!!checked[key]}
                 disabled={required && !values[key].trim()}
                 onChange={(e) => setChecked((c) => ({ ...c, [key]: e.target.checked }))} />
-              <span>{values[key] ? 'Matches my label' : 'Not on my label'}</span>
+              <span>{values[key] ? t('matches') : t('notOnMyLabel')}</span>
             </label>
           </div>
         );
       })}
 
       <div className="scan-actions">
-        <button type="button" className="send-button" disabled={!allChecked} onClick={confirm}>✅ Use these details</button>
-        <button type="button" className="btn scan-retry" onClick={start}>📷 Scan again</button>
-        <button type="button" className="btn scan-cancel" onClick={() => { setPhase('idle'); setParsed(null); }}>Cancel</button>
+        <button type="button" className="send-button" disabled={!allChecked} onClick={confirm}>✅ {t('useDetails')}</button>
+        <button type="button" className="btn scan-retry" onClick={start}>📷 {t('scanAgain')}</button>
+        <button type="button" className="btn scan-cancel" onClick={() => { setPhase('idle'); setParsed(null); }}>{t('cancel')}</button>
       </div>
     </div>
   );
