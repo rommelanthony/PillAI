@@ -17,7 +17,16 @@ served only after a pharmacist approves each quote.
       APPROVE publishes the quote; REJECT (wrong match, allergy line, not an
       interaction) keeps it hidden for good; blank is left alone.
 
-Nothing here sets reviewed_at except `import`, from a named reviewer's
+  python gen_interactions.py export-curated --xlsx "Pill-AI curated interaction review.xlsx"
+  python gen_interactions.py import-curated --xlsx "Pill-AI curated interaction review.xlsx" [--apply]
+      The short review (Rommel, 14 Dec 2026): one decision per curated
+      high-risk pair in api/_lib/curatedPairs.js, not per leaflet line. Only
+      approved curated pairs can show anything in the app beyond "ask your
+      pharmacist". APPROVE/EDIT writes the pair's warning and the
+      pharmacist's name into curatedPairs.js (commit it); "use quote" Y also
+      approves that leaflet line for the pair in the database.
+
+Nothing here sets reviewed_at except `import` and `import-curated`, from a named reviewer's
 decision. Data-sheet-only medicines are skipped: their section 4.5 is written
 for prescribers and is not stored.
 """
@@ -34,6 +43,17 @@ from interaction_mentions import Names, candidates, qhash, squash  # noqa: E402
 
 GENERATED_BY = 'interaction-mentions-v2'
 CLASSES = os.path.join(HERE, 'interaction_classes.json')
+CURATED_JS = os.path.join(HERE, '..', 'api', '_lib', 'curatedPairs.js')
+
+
+def load_curated():
+    js = open(CURATED_JS, encoding='utf-8').read()
+    return js, json.loads(js[js.index('/*BEGIN*/') + 9:js.index('/*END*/')])
+
+
+def save_curated(js, data):
+    a, b = js.index('/*BEGIN*/') + 9, js.index('/*END*/')
+    open(CURATED_JS, 'w', encoding='utf-8').write(js[:a] + json.dumps(data, indent=1, ensure_ascii=False) + js[b:])
 
 
 def leaflet_hash(text):
@@ -225,6 +245,103 @@ def cmd_import(a):
         print('APPLIED' if a.apply else 'DRY RUN - nothing changed (add --apply)')
 
 
+CUR_HEAD = ['#', 'group', 'medicine a', 'medicine b', 'leaflet lines found', 'best leaflet quote', 'leaflet',
+            'quote_ref', 'draft warning', 'decision', 'final warning', 'use quote', 'reviewer']
+
+
+def _pair_rows(cur):
+    """Live, unrejected mentions with the ingredients of both medicines."""
+    from interaction_mentions import base_key
+    cur.execute("select id, key from medicines")
+    ing = {i: [base_key(p) for p in k.split('-with-')] for i, k in cur.fetchall()}
+    cur.execute("""select id, leaflet_medicine_id, other_medicine_id, document_id, quote_hash, quote, source_url
+                   from interaction_mentions where not is_stale and coalesce(review_decision, '') <> 'REJECT'""")
+    by = {}
+    for r in cur.fetchall():
+        for x in ing.get(r[1], []):
+            for y in ing.get(r[2], []):
+                by.setdefault(frozenset((x, y)), []).append(r)
+    return base_key, by
+
+
+def cmd_export_curated(a):
+    """Plain export (no suggestions) of the curated pairs, for later reviews."""
+    from openpyxl import Workbook
+    _, data = load_curated()
+    with psycopg.connect(db.dsn()) as conn:
+        base_key, by = _pair_rows(conn.cursor())
+    wb = Workbook(); ws = wb.active; ws.title = 'Pairs'
+    ws.append(['Pill-AI curated pair review: one decision per pair (APPROVE, EDIT with "final warning", REJECT). '
+               '"use quote" Y also shows the leaflet line. A reviewer name is required.'])
+    ws.append(CUR_HEAD)
+    for i, p in enumerate(data['pairs'], 1):
+        rs = by.get(frozenset((base_key(p['a']), base_key(p['b']))), [])
+        rs = sorted(rs, key=lambda r: len(r[5]))
+        q = rs[0] if rs else None
+        ws.append([i, p['group'], p['a'], p['b'], len({(r[3], r[4]) for r in rs}), q[5] if q else '',
+                   q[6] if q else '', f'{q[3]}:{q[4]}' if q else '', p['warning'], '', '', '', ''])
+    wb.save(a.xlsx)
+    print(f"{len(data['pairs'])} curated pair(s) -> {a.xlsx}")
+
+
+def cmd_import_curated(a):
+    """Reads the Pairs sheet (header on row 2; extra suggestion columns are ignored)."""
+    from openpyxl import load_workbook
+    from datetime import date
+    js, data = load_curated()
+    ws = load_workbook(a.xlsx, data_only=True)['Pairs']
+    head = [str(c.value or '').strip().lower() for c in ws[2]]
+    col = lambda k: head.index(k)
+    want = {}
+    for row in ws.iter_rows(min_row=3, values_only=True):
+        dec = str(row[col('decision')] or '').strip().upper()
+        if not dec:
+            continue
+        pa, pb = str(row[col('medicine a')]).strip(), str(row[col('medicine b')]).strip()
+        who = str(row[col('reviewer')] or '').strip()
+        if dec not in ('APPROVE', 'EDIT', 'REJECT') or not who:
+            print(f'  {pa} + {pb}: decision {dec!r} / reviewer {who!r} not usable, skipped'); continue
+        final = str(row[col('final warning')] or '').strip()
+        if dec == 'EDIT' and not final:
+            print(f'  {pa} + {pb}: EDIT without a final warning, skipped'); continue
+        want[(pa, pb)] = (dec, final, str(row[col('use quote')] or '').strip().upper() == 'Y',
+                          str(row[col('quote_ref')] or '').strip(), who)
+    n = Counter()
+    with psycopg.connect(db.dsn()) as conn:
+        cur = conn.cursor()
+        base_key, by = _pair_rows(cur)
+        for p in data['pairs']:
+            w = want.get((p['a'], p['b']))
+            if not w:
+                continue
+            dec, final, use_quote, ref, who = w
+            if dec == 'REJECT':
+                p.update(approved=False, approved_by=who, approved_on=str(date.today()), rejected=True)
+                n['reject'] += 1; continue
+            if dec == 'EDIT':
+                p['warning'] = final
+            p.update(approved=True, approved_by=who, approved_on=str(date.today()))
+            p.pop('rejected', None)
+            n['approve'] += 1
+            if use_quote and ':' in ref:
+                did, qh = ref.split(':', 1)
+                ids = [r[0] for r in by.get(frozenset((base_key(p['a']), base_key(p['b']))), [])
+                       if str(r[3]) == did and r[4] == qh]
+                if not ids:
+                    print(f"  {p['a']} + {p['b']}: quote {ref} not found or stale, warning only"); n['quote missing'] += 1
+                    continue
+                cur.execute("""update interaction_mentions set review_decision = 'APPROVE', reviewed_by = %s,
+                                 review_note = 'curated pair review', reviewed_at = now() where id = any(%s)""", (who, ids))
+                n['quotes'] += len(ids)
+        print(f"pairs approved {n['approve']} | rejected {n['reject']} | quote rows approved {n['quotes']} "
+              f"| quotes missing {n['quote missing']}")
+        if a.apply:
+            conn.commit(); save_curated(js, data)
+            print('APPLIED. Commit api/_lib/curatedPairs.js so the app picks up the approved pairs.')
+        else:
+            conn.rollback(); print('DRY RUN - nothing changed (add --apply)')
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest='cmd', required=True)
@@ -233,8 +350,11 @@ def main():
     e = sp.add_parser('export'); e.add_argument('--xlsx', default='Pill-AI interactions review.xlsx')
     e.add_argument('--limit', type=int, default=0)
     i = sp.add_parser('import'); i.add_argument('--xlsx', required=True); i.add_argument('--apply', action='store_true')
+    ec = sp.add_parser('export-curated'); ec.add_argument('--xlsx', default='Pill-AI curated interaction review.xlsx')
+    ic = sp.add_parser('import-curated'); ic.add_argument('--xlsx', required=True); ic.add_argument('--apply', action='store_true')
     a = ap.parse_args()
-    {'sync': cmd_sync, 'export': cmd_export, 'import': cmd_import}[a.cmd](a)
+    {'sync': cmd_sync, 'export': cmd_export, 'import': cmd_import,
+     'export-curated': cmd_export_curated, 'import-curated': cmd_import_curated}[a.cmd](a)
 
 
 if __name__ == '__main__':

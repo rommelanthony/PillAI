@@ -8,6 +8,7 @@ import { loadAlerts, dismissAlert } from './changeAlerts.js';
 const STATUS_LABEL = {
   same_medicine: '⚠️ Same medicine',
   mentioned: '⚠️ Leaflet mentions this',
+  known_risk: '⚠️ Pharmacist-checked warning',
   pending: '⏳ Not checked yet',
   no_leaflet: 'ℹ️ No leaflet to check',
   not_found: 'ℹ️ Not named in the leaflets',

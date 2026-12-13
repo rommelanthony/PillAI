@@ -1,10 +1,15 @@
 // Interaction checker logic (no I/O, so it can be tested offline).
 //
 // What it can say about a pair of the person's medicines, and nothing more:
-//   mentioned        a pharmacist-approved quote: one Medsafe leaflet names
-//                    the other. The quote is shown word for word with its link.
-//   pending          our matcher found something a pharmacist hasn't checked
-//                    yet. Nothing from it is shown, only "ask your pharmacist".
+//   mentioned        a curated high-risk pair (curatedPairs.js) that a
+//                    pharmacist approved, with an approved leaflet quote shown
+//                    word for word with its link.
+//   known_risk       the same, with the pharmacist-approved warning line only
+//                    (the leaflets name it by group, or there is no leaflet).
+//   pending          anything else our matcher found. Nothing from it is
+//                    shown, only "ask your pharmacist". Pairs outside the
+//                    curated list always land here, even if a quote was
+//                    approved, so review stays at ~170 pair decisions.
 //   not_found        neither leaflet names the other. Never "safe together":
 //                    leaflets name groups, not every medicine, and are not
 //                    complete lists.
@@ -15,6 +20,7 @@
 // Every text here is a fixed template. No model is called.
 
 import { findNames, resolveIds } from './engine.js';
+import { CURATED } from './curatedPairs.js';
 
 export const MAX_MEDICINES = 20;
 
@@ -68,13 +74,31 @@ export function resolveEntry(cat, name) {
 
 const ASK = 'Ask your pharmacist before you take them together.';
 
+const pairKey = (x, y) => [baseKey(x), baseKey(y)].sort().join('|');
+
+// The curated pairs touching any ingredient of A with any ingredient of B.
+export function curatedFor(A, B, curated = CURATED) {
+  const map = new Map();
+  for (const p of curated?.pairs || []) {
+    const k = pairKey(p.a, p.b);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(p);
+  }
+  const out = [];
+  for (const x of A.ingredients) for (const y of B.ingredients) out.push(...(map.get(pairKey(x, y)) || []));
+  return out;
+}
+const isApproved = (p) => p.approved === true && !!String(p.approved_by || '').trim() && !!String(p.warning || '').trim();
+
 export const TEXT = {
   intro: 'This shows what the official Medsafe leaflets for your medicines say about each other. ' +
     'It is not a full interaction check. Always tell your pharmacist and doctor about every medicine you take, ' +
     'including ones you buy yourself. Don’t stop or change a medicine without talking to them first.',
   help: 'If you feel unwell after taking medicines together, call Healthline free on 0800 611 116. In an emergency call 111.',
   mentioned: (a, b) => `The Medsafe leaflet for ${a} mentions ${b}. Read what it says below, and talk to your pharmacist or doctor about taking them together.`,
-  pending: (a, b) => `We haven’t finished checking ${a} and ${b} together yet. ${ASK}`,
+  known_risk: (a, b, warning) => `${a} and ${b}: ${warning} Talk to your pharmacist or doctor about taking them together, ` +
+    `and don’t stop a medicine without advice.`,
+  pending: (a, b) => `A pharmacist hasn’t checked ${a} and ${b} together in Pill-AI. ${ASK}`,
   not_found: (a, b) => `We didn’t find either leaflet naming the other. Leaflets often describe medicines by group ` +
     `(for example “anti-inflammatory medicines”) and don’t list every interaction, so this does NOT mean ${a} and ${b} ` +
     `are safe together. ${ASK}`,
@@ -91,7 +115,7 @@ const label = (e) => (e.generic && e.generic.toLowerCase() !== e.display.toLower
 
 // entries: resolved entries (matched ones only); mentions: rows of
 // interactions_for() for all their ids.
-export function buildPairs(cat, entries, mentions) {
+export function buildPairs(cat, entries, mentions, curated = CURATED) {
   const pairs = [];
   for (let i = 0; i < entries.length; i++) {
     for (let j = i + 1; j < entries.length; j++) {
@@ -116,8 +140,11 @@ export function buildPairs(cat, entries, mentions) {
         const l = Number(m.leaflet_medicine_id), o = Number(m.other_medicine_id);
         return (inA.has(l) && inB.has(o)) || (inB.has(l) && inA.has(o));
       });
-      const checked = rows.filter((m) => m.checked && m.quote && m.source_url);
-      if (checked.length) {
+      const cur = curatedFor(A, B, curated);
+      const ok = cur.filter(isApproved);
+      // Quotes only for an approved curated pair: approved lines elsewhere stay hidden.
+      const checked = ok.length ? rows.filter((m) => m.checked && m.quote && m.source_url) : [];
+      if (ok.length) {
         const seen = new Set();
         for (const m of checked) {
           const k = m.quote.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -127,10 +154,16 @@ export function buildPairs(cat, entries, mentions) {
           pair.quotes.push({ leaflet: fromA ? A.display : B.display, quote: m.quote, source_url: m.source_url });
           if (pair.quotes.length === 3) break;
         }
-        const first = inA.has(Number(checked[0].leaflet_medicine_id));
-        pair.status = 'mentioned';
-        pair.text = first ? TEXT.mentioned(a, b) : TEXT.mentioned(b, a);
-      } else if (rows.length) {
+        const warning = [...new Set(ok.map((p) => p.warning.trim()))].join(' ');
+        if (pair.quotes.length) {
+          const first = inA.has(Number(checked[0].leaflet_medicine_id));
+          pair.status = 'mentioned';
+          pair.text = (first ? TEXT.mentioned(a, b) : TEXT.mentioned(b, a)) + ' ' + warning;
+        } else {
+          pair.status = 'known_risk';
+          pair.text = TEXT.known_risk(a, b, warning);
+        }
+      } else if (rows.length || cur.length) {
         pair.status = 'pending';
         pair.text = TEXT.pending(a, b);
       } else if (!A.has_leaflet || !B.has_leaflet) {
@@ -145,12 +178,12 @@ export function buildPairs(cat, entries, mentions) {
     }
   }
   // Most important first: same medicine, approved quotes, then the rest.
-  const order = { same_medicine: 0, mentioned: 1, pending: 2, no_leaflet: 3, not_found: 4 };
+  const order = { same_medicine: 0, mentioned: 1, known_risk: 1, pending: 2, no_leaflet: 3, not_found: 4 };
   return pairs.sort((x, y) => (order[x.status] - order[y.status]) || (y.same_ingredient ? 1 : 0) - (x.same_ingredient ? 1 : 0));
 }
 
 // The whole check, with the store passed in.
-export async function checkInteractions(cat, store, names) {
+export async function checkInteractions(cat, store, names, curated = CURATED) {
   const list = [...new Set((names || []).map((n) => String(n || '').trim().slice(0, 120)).filter(Boolean))]
     .slice(0, MAX_MEDICINES);
   const resolved = list.map((n) => resolveEntry(cat, n));
@@ -164,5 +197,5 @@ export async function checkInteractions(cat, store, names) {
   if (entries.length < 2) return { status: 'too_few', ...base, pairs: [], text: TEXT.too_few };
   const ids = [...new Set(entries.flatMap((e) => e.ids))];
   const mentions = await store.getInteractions(ids);
-  return { status: 'ok', ...base, pairs: buildPairs(cat, entries, mentions) };
+  return { status: 'ok', ...base, pairs: buildPairs(cat, entries, mentions, curated) };
 }

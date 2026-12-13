@@ -46,19 +46,26 @@ const store = {
   calls: [],
   async getInteractions(ids) { this.calls.push(ids); return MENTIONS.filter((m) => ids.includes(m.leaflet_medicine_id) && ids.includes(m.other_medicine_id)); },
 };
+const CUR_OK = { pairs: [
+  { group: 'warfarin', a: 'warfarin', b: 'ibuprofen', warning: 'Raises bleeding risk.', approved: true, approved_by: 'A Pharmacist' },
+  { group: 'triple whammy', a: 'ibuprofen', b: 'lisinopril', warning: 'Can harm the kidneys.', approved: true, approved_by: 'A Pharmacist' },
+  { group: 'test', a: 'warfarin', b: 'amoxicillin', warning: 'x', approved: false, approved_by: null },
+] };
+const CUR_NONE = { pairs: [] };
 const pairOf = (r, a, b) => r.pairs.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
 
 test('approved quote is shown word for word with its leaflet link', async () => {
-  const r = await checkInteractions(cat, store, ['Marevan', 'Nurofen']);
+  const r = await checkInteractions(cat, store, ['Marevan', 'Nurofen'], CUR_OK);
   const p = pairOf(r, 'Marevan', 'Nurofen');
   assert.equal(p.status, 'mentioned');
+  assert.match(p.text, /Raises bleeding risk/);
   assert.equal(p.quotes[0].quote, MENTIONS[0].quote);
   assert.equal(p.quotes[0].source_url, U('marevan.pdf'));
   assert.match(p.text, /talk to your pharmacist/i);
 });
 
 test('an unapproved match shows no leaflet text, only "ask your pharmacist"', async () => {
-  const r = await checkInteractions(cat, store, ['Marevan', 'amoxicillin']);
+  const r = await checkInteractions(cat, store, ['Marevan', 'amoxicillin'], CUR_OK);
   const p = pairOf(r, 'Marevan', 'Amoxicillin');
   assert.equal(p.status, 'pending');
   assert.deepEqual(p.quotes, []);
@@ -110,9 +117,38 @@ test('resolveEntry uses the same matching as the quiz', () => {
   assert.equal(resolveEntry(cat, 'qwertyuiop').matched, false);
 });
 
+test('an approved quote outside the curated list stays hidden', async () => {
+  const r = await checkInteractions(cat, store, ['Marevan', 'Nurofen'], CUR_NONE);
+  const p = pairOf(r, 'Marevan', 'Nurofen');
+  assert.equal(p.status, 'pending');
+  assert.deepEqual(p.quotes, []);
+});
+
+test('an unapproved curated pair (or one with no pharmacist name) shows nothing', async () => {
+  const cur = { pairs: [{ a: 'warfarin', b: 'ibuprofen', warning: 'w', approved: true, approved_by: '' }] };
+  const p = pairOf(await checkInteractions(cat, store, ['Marevan', 'Nurofen'], cur), 'Marevan', 'Nurofen');
+  assert.equal(p.status, 'pending');
+  assert.deepEqual(p.quotes, []);
+});
+
+test('an approved curated pair with no leaflet line shows the warning only', async () => {
+  const r = await checkInteractions(cat, store, ['Nurofen', 'lisinopril'], CUR_OK);
+  const p = pairOf(r, 'Nurofen', 'Lisinopril');
+  assert.equal(p.status, 'known_risk');
+  assert.match(p.text, /Can harm the kidneys/);
+  assert.match(p.text, /Talk to your pharmacist/);
+});
+
+test('shipped curated list is all unapproved until a pharmacist signs off', async () => {
+  const { CURATED } = await import('../api/_lib/curatedPairs.js');
+  assert.ok(CURATED.pairs.length > 100);
+  assert.ok(CURATED.pairs.every((p) => p.approved === false));
+});
+
 test('buildPairs with no mentions at all', () => {
   const e = ['Marevan', 'Nurofen'].map((n) => resolveEntry(cat, n));
-  assert.equal(buildPairs(cat, e, [])[0].status, 'not_found');
+  assert.equal(buildPairs(cat, e, [], CUR_NONE)[0].status, 'not_found');
+  assert.equal(buildPairs(cat, e, [])[0].status, 'pending'); // a curated pair waiting for the pharmacist
 });
 
 // ── change alerts ─────────────────────────────────────────────────────────
