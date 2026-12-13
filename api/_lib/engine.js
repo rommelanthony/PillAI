@@ -140,7 +140,20 @@ export function buildCatalog(raw) {
 
   const keyToId = new Map([...meds.values()].map((m) => [m.key, m.id]));
 
-  return { meds, docsByMed, docByUrl, slotsByMed, confusable, index, keysByMed, singleTokenKeys, phonKeys, maxTokens, keyToId };
+  // Brand names per medicine, for telling apart two entries of one drug in a
+  // "which one?" question ("Tramadol (Arrow-Tramadol)" vs "Tramadol
+  // Hydrochloride (Tramal SR)").
+  const brandsByMed = new Map();
+  for (const n of raw.names) {
+    const id = Number(n.medicine_id);
+    if (n.kind !== 'brand' || !meds.has(id)) continue;
+    const name = n.name.split(',')[0].trim();
+    if (!brandsByMed.has(id)) brandsByMed.set(id, []);
+    const list = brandsByMed.get(id);
+    if (!list.some((x) => normalize(x) === normalize(name))) list.push(name);
+  }
+
+  return { meds, docsByMed, docByUrl, slotsByMed, confusable, index, keysByMed, singleTokenKeys, phonKeys, maxTokens, keyToId, brandsByMed };
 }
 
 // ---------------------------------------------------------------------------
@@ -257,7 +270,7 @@ function baseKey(key) {
 }
 
 // -> { kind: 'one', group:[ids] } | { kind:'choose', ids:[...] } | { kind:'none' }
-export function resolveIds(cat, ids) {
+export function resolveIds(cat, ids, { expand = true } = {}) {
   let set = [...new Set(ids.map(Number))].filter((id) => cat.meds.has(id));
   if (!set.length) return { kind: 'none' };
 
@@ -266,9 +279,15 @@ export function resolveIds(cat, ids) {
   // oxycodone-hydrochloride), which is where Medsafe files the leaflets. If the
   // bare entry has a form the salts lack, that form is simply not offered: the
   // reply is "no information", never another medicine's answer.
-  set = set.flatMap((id) => {
+  // A bare name that has answers of its own is a product in its own right
+  // (Arrow-Tramadol is "Tramadol", Tramal SR is "Tramadol Hydrochloride"), so it
+  // joins its salt forms instead of being replaced by them. Replacing it served
+  // Tramal SR's slow-release answer to Arrow-Tramadol users, and Zyprexa
+  // Relprevv's depot-injection dose to anyone asking about "olanzapine".
+  if (expand) set = set.flatMap((id) => {
     const v = saltVariants(cat, cat.meds.get(id)).filter((x) => hasSlots(cat, x));
-    return v.length ? v : [id];
+    if (!v.length) return [id];
+    return hasSlots(cat, id) ? [id, ...v] : v;
   });
   set = [...new Set(set)];
   if (set.length > 1) {
@@ -334,6 +353,14 @@ function slotsFor(cat, group, intent) {
 // ---------------------------------------------------------------------------
 // The route
 // ---------------------------------------------------------------------------
+// A chooser label that tells two entries of one drug apart by their brands.
+function choiceLabel(cat, id) {
+  const m = cat.meds.get(id);
+  const name = m?.generic_name || m?.key || 'this medicine';
+  const brands = (cat.brandsByMed?.get(id) || []).filter((b) => normalize(b) !== normalize(name)).slice(0, 2);
+  return brands.length ? `${name} (${brands.join(', ')})` : name;
+}
+
 function medName(cat, group) {
   const m = cat.meds.get(group[0]);
   return m?.generic_name || m?.key || 'this medicine';
@@ -489,14 +516,22 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
     group = r.kind === 'one' ? r.group : [cat.keyToId.get(chosenKey)];
   } else if (namedCount >= 2) {
     const ids = [...new Set(resolved.flatMap((r) => (r.kind === 'one' ? r.group : r.ids)))];
-    return out('ask_medicine', { text: T.askMedicineChoose(ids.map((id) => cat.meds.get(id).generic_name)), options: ids.map((id) => ({ medicine_key: cat.meds.get(id).key, label: cat.meds.get(id).generic_name })) });
+    return out('ask_medicine', { text: T.askMedicineChoose(ids.map((id) => choiceLabel(cat, id))), options: ids.map((id) => ({ medicine_key: cat.meds.get(id).key, label: choiceLabel(cat, id) })) });
   } else if (found.exact.length) {
     let r = resolved[0];
     const bks = found.exact.filter((e) => e.kinds.includes('brand')).map((e) => e.key);
-    if (r.kind === 'choose' && bks.length) {
-      const own = r.ids.filter((id) => (cat.docsByMed.get(id) || []).some((d) =>
-        bks.some((bk) => normalize(d.source_filename || '').replace(/ /g, '').includes(bk.split(' ')[0]))));
-      if (own.length && own.length < r.ids.length) r = resolveIds(cat, own);
+    // Only a name that is purely a brand picks one entry: "tramadol" is also a
+    // brand word (Arrow-Tramadol) but a person typing it means the drug.
+    const pureBrands = found.exact.filter((e) => e.kinds.includes('brand') && !e.kinds.includes('generic')).map((e) => e.key);
+    if (r.kind === 'choose' && pureBrands.length) {
+      const bks = pureBrands;
+      // The whole brand first ("rubifen la" -> RubifenLA.pdf, not Rubifen.pdf),
+      // then its first word.
+      const ownBy = (part) => r.ids.filter((id) => (cat.docsByMed.get(id) || []).some((d) =>
+        bks.some((bk) => normalize(d.source_filename || '').replace(/ /g, '').includes(part(bk)))));
+      let own = ownBy((bk) => bk.replace(/ /g, ''));
+      if (!own.length || own.length === r.ids.length) own = ownBy((bk) => bk.split(' ')[0]);
+      if (own.length && own.length < r.ids.length) r = resolveIds(cat, own, { expand: false });
     }
     // "tramadol or trazodone": one name known, the other not. Don't answer
     // for the one we happened to recognise.
@@ -517,7 +552,7 @@ export async function answer(cat, store, req, { allowUnreviewed = false } = {}) 
       if (withForm.length === 1) r = { kind: 'one', group: withForm };
     }
     if (r.kind === 'choose') {
-      return out('ask_medicine', { text: T.askMedicineChoose(r.ids.map((id) => cat.meds.get(id).generic_name)), options: r.ids.map((id) => ({ medicine_key: cat.meds.get(id).key, label: cat.meds.get(id).generic_name })) });
+      return out('ask_medicine', { text: T.askMedicineChoose(r.ids.map((id) => choiceLabel(cat, id))), options: r.ids.map((id) => ({ medicine_key: cat.meds.get(id).key, label: choiceLabel(cat, id) })) });
     }
     group = r.group;
     brandKeys = found.exact.filter((e) => e.kinds.includes('brand')).map((e) => e.key);

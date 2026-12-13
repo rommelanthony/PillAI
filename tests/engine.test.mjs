@@ -235,3 +235,38 @@ test('patient question never borrows another form\'s answer (amoxicillin alcohol
   r = await a3('i forgot my amoxicillin tablets');
   assert.equal(r.route, 'answer'); assert.equal(r.answer_id, 64);
 });
+
+// Two entries of one drug that are different products (immediate vs slow
+// release). The bare name used to be replaced by its salt form, so an
+// Arrow-Tramadol user got Tramal SR's answer.
+test('bare name with its own answers is not swallowed by its salt form', async () => {
+  const raw2 = {
+    medicines: [
+      { id: 1, key: 'tramadol', generic_name: 'Tramadol' },
+      { id: 2, key: 'tramadol-hydrochloride', generic_name: 'Tramadol Hydrochloride' },
+    ],
+    names: [
+      { medicine_id: 1, name: 'Arrow - Tramadol', kind: 'brand' },
+      { medicine_id: 2, name: 'Tramal SR', kind: 'brand' },
+    ],
+    docs: [
+      { medicine_id: 1, source_url: U('arrowtramadol.pdf'), source_filename: 'arrowtramadol.pdf', form_group: 'oral_solid' },
+      { medicine_id: 2, source_url: U('tramal-sr.pdf'), source_filename: 'tramal-sr.pdf', form_group: 'oral_solid' },
+    ],
+    confusables: [],
+    slots: [
+      { id: 1, medicine_id: 1, intent: 'dose', lang: 'en', form_group: 'oral_solid', reviewed: true, is_stale: false, source_url: U('arrowtramadol.pdf') },
+      { id: 2, medicine_id: 2, intent: 'dose', lang: 'en', form_group: 'oral_solid', reviewed: true, is_stale: false, source_url: U('tramal-sr.pdf') },
+    ],
+  };
+  const c2 = buildCatalog(raw2);
+  const s2 = { async getAnswer(id) { return { id, body: `answer ${id}`, reviewed_at: '2026-12-20', is_stale: false, lang: 'en' }; } };
+  const a = (q) => answer(c2, s2, { question: q, lang: 'en' });
+  const arrow = await a('arrow tramadol dose');
+  assert.equal(arrow.route, 'answer'); assert.equal(arrow.answer_id, 1);
+  const sr = await a('tramal sr dose');
+  assert.equal(sr.route, 'answer'); assert.equal(sr.answer_id, 2);
+  const generic = await a('tramadol dose');
+  assert.equal(generic.route, 'ask_medicine');
+  assert.deepEqual(generic.options.map((o) => o.label), ['Tramadol (Arrow - Tramadol)', 'Tramadol Hydrochloride (Tramal SR)']);
+});
