@@ -13,6 +13,12 @@ Medicine Information (CMI) leaflets and load it into Supabase (project
   `python state_sync.py pull` gets them (and the latest report); `push` stores local changes.
 - `quiz/gen_quiz.py`: Learn quiz questions, generated offline from leaflet sections, then
   `export` / `import` for pharmacist review. Only approved questions are served.
+- Data sheets (13 Dec 2026): medicines with no consumer leaflet get their 3 core answers
+  (used for, dose, side effects) from the Medsafe Data Sheet. `datasheet_fetch.py` finds and
+  downloads candidates, `parse_datasheet.py` reads the numbered data-sheet layout,
+  `datasheet_load.py check|load|finalize` loads them as `source_type = 'datasheet'`.
+  A data sheet is never used for a medicine that has a live CMI, never feeds patient
+  questions or the quiz, and the app labels every such answer as from the data sheet.
 - `patient_layer/`: patient-facing intents, plain-language rewrite, Healthify links, brand switches.
 - `test_*.py`: unit tests (`python test_x.py`; set `PYTHONIOENCODING=utf-8` on Windows).
 - `requirements.txt`: Python packages.

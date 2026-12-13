@@ -114,6 +114,9 @@ def load_slots(cur, only_meds=None):
         join medicines m on m.id = d.medicine_id
         join cmi_sections s on s.document_id = d.id
         where d.withdrawn_at is null and m.is_active
+          -- consumer leaflets only: data-sheet medicines get the 3 core answers
+          -- (generate_answers.py), not patient questions or quiz items
+          and d.source_type = 'cmi'
         order by m.id, d.id, s.ordinal""")
     docs = {}
     for mid, gen, did, form, url, raw, key, head, body in cur.fetchall():

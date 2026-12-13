@@ -32,7 +32,7 @@ export function restStore({ url, key }) {
       const [medicines, names, docs, confusables, slots] = await Promise.all([
         getAll('medicines?select=id,key,generic_name,is_active&order=id'),
         getAll('medicine_names?select=medicine_id,name,kind&order=id'),
-        getAll('cmi_documents?select=id,medicine_id,source_url,source_filename,form_group,cmi_version_date,fetched_at,withdrawn_at&order=id'),
+        getAll('cmi_documents?select=id,medicine_id,source_url,source_filename,form_group,cmi_version_date,fetched_at,withdrawn_at,source_type&order=id'),
         getAll('confusable_pairs?select=a_id,b_id'),
         getAll('rpc/answer_slots?select=*&order=id'),
       ]);

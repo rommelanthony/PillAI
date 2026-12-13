@@ -171,6 +171,36 @@ repeat the figure at all; say the amount depends on which form they have and \
 to check the pharmacy label.
 """
 
+# What the generator is told when the section comes from a Medsafe DATA SHEET
+# (parse_datasheet.py). Only medicines with no live consumer leaflet are ever
+# answered from one; the CMI stays the source of truth wherever it exists.
+DATASHEET_RULE = """
+THIS SECTION IS FROM THE MEDSAFE DATA SHEET, not a consumer leaflet. There is \
+no consumer leaflet for this medicine. The data sheet is written for doctors and \
+pharmacists, so you must translate it for a patient. Every rule above still \
+applies, and:
+- Everyday words only. Explain or leave out medical terms ("hypersensitivity" \
+becomes "allergy"; "renal impairment" becomes "kidney problems"; "hepatic" \
+becomes "liver").
+- Leave out laboratory findings (raised liver enzymes, blood-count changes) \
+unless the section ties them to a symptom the reader would notice, and leave \
+out percentages, trial results and pharmacology.
+- DOSE: give the usual adult dose and any maximum exactly as stated, for at \
+most three common uses. If the dose depends on the condition, weight, age, \
+kidney or liver function, say that plainly and that the doctor works it out; \
+do not reproduce per-kilogram calculations, dose-adjustment tables, infusion \
+rates, or instructions for preparing or diluting an injection. If the medicine \
+is given by injection or infusion, say a doctor or nurse gives it.
+- SIDE EFFECTS: name the effects the section grades as common or very common, \
+then any serious effects the reader must act on, with what to do. Use the \
+section's own grading words if it grades them; never invent a frequency.
+- A data sheet can carry a paragraph about a DIFFERENT active ingredient by \
+mistake (a pseudoephedrine-only data sheet had a paracetamol overdose paragraph \
+about fatal liver damage). Leave out anything the section ties to an ingredient \
+this medicine does not contain.
+- Never mention the data sheet, the section, "prescribers" or "clinicians".
+"""
+
 QUESTION = {
     'used_for': 'What is {name} used for?',
     'dose': 'How do I take {name}, and how much?',
@@ -178,7 +208,7 @@ QUESTION = {
 }
 
 
-def build_user_prompt(generic, intent, heading, body, brands=''):
+def build_user_prompt(generic, intent, heading, body, brands='', source_type='cmi'):
     """
     The BRAND names have to be here, not just the generic.
 
@@ -192,15 +222,21 @@ def build_user_prompt(generic, intent, heading, body, brands=''):
     The refusal was right, given what it was told. It was told the wrong thing.
     """
     who = f"{generic} (sold in New Zealand as {brands})" if brands else generic
+    tag = 'DATA SHEET SECTION' if source_type == 'datasheet' else 'CMI SECTION'
     return (f"Medicine: {who}\n"
             f"Question: {QUESTION[intent].format(name=generic)}\n"
             f"Section heading: {heading}\n"
-            f"--- CMI SECTION START ---\n{body[:12000]}\n--- CMI SECTION END ---")
+            f"--- {tag} START ---\n{body[:12000]}\n--- {tag} END ---")
+
+
+def system_for(form, source_type):
+    return (SYSTEM + (MULTIFORM_RULE if form == 'multiple' else '')
+            + (DATASHEET_RULE if source_type == 'datasheet' else ''))
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dsn', required=True)
+    ap.add_argument('--dsn', help='default: built from PILLAI_DB_PASSWORD (patient_layer/db.py)')
     # NOTE: there is no plain "gpt-5.6" — the 5.6 family ships as three named
     # variants (luna / terra / sol). Luna is the cheap one and is the right
     # default for a 2,318-call offline batch; sol costs roughly 15x for work
@@ -238,7 +274,22 @@ def main():
     args = ap.parse_args()
     if args.ids:
         args.regenerate = True
+    if not args.dsn:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'patient_layer'))
+        import db
+        args.dsn = db.dsn()
 
+    if not args.dry_run and not os.environ.get('OPENAI_API_KEY'):
+        # A Windows *User* variable is not in a shell started before it was
+        # set; read it from the registry like patient_layer/db.py does.
+        try:
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'patient_layer'))
+            import db
+            k = db.openai_key()
+            if k:
+                os.environ['OPENAI_API_KEY'] = k
+        except Exception:
+            pass
     client = None if args.dry_run else OpenAI()
 
     with psycopg.connect(args.dsn) as conn:
@@ -264,7 +315,7 @@ def main():
                                 and a.generated_by is not null)"""
         cur.execute(f"""
             select d.medicine_id, m.generic_name, s.section_key, s.heading, s.body,
-                   d.source_url, coalesce(d.form_group,'unknown')
+                   d.source_url, coalesce(d.form_group,'unknown'), d.source_type
             from cmi_sections s
             join cmi_documents d on d.id = s.document_id
             join medicines m on m.id = d.medicine_id
@@ -272,6 +323,12 @@ def main():
               -- a leaflet Medsafe no longer publishes (gapfix_withdrawn.py)
               -- must not be the source of a new answer
               and d.withdrawn_at is null
+              -- a data sheet answers only for a medicine with no live consumer
+              -- leaflet: wherever a CMI exists it stays the source of truth
+              and (d.source_type = 'cmi'
+                   or not exists (select 1 from cmi_documents c
+                                  where c.medicine_id = d.medicine_id
+                                    and c.withdrawn_at is null and c.source_type = 'cmi'))
               and s.section_key in ('used_for','dose','side_effects')
               {'' if args.regenerate else skip_existing}
             order by d.medicine_id, s.section_key, coalesce(d.form_group,'unknown'),
@@ -314,17 +371,16 @@ def main():
 
         print(f'{len(work)} answers to generate with {args.model}')
         if args.dry_run:
-            mid, gen, intent, heading, body, url, form = work[0]
-            print('\n--- SYSTEM ---\n' + SYSTEM +
-                  (MULTIFORM_RULE if form == 'multiple' else ''))
+            mid, gen, intent, heading, body, url, form, stype = work[0]
+            print('\n--- SYSTEM ---\n' + system_for(form, stype))
             print('\n--- USER ---\n' +
                   build_user_prompt(gen, intent, heading, body,
-                                    brand_of.get(mid, ''))[:1200])
+                                    brand_of.get(mid, ''), stype)[:1200])
             return
 
         ok = refused = failed = skipped = 0
-        for i, (mid, gen, intent, heading, body, url, form) in enumerate(work, 1):
-            system = SYSTEM + (MULTIFORM_RULE if form == 'multiple' else '')
+        for i, (mid, gen, intent, heading, body, url, form, stype) in enumerate(work, 1):
+            system = system_for(form, stype)
             try:
                 kwargs = {}
                 if args.temperature is not None:
@@ -335,7 +391,7 @@ def main():
                               {'role': 'user',
                                'content': build_user_prompt(
                                    gen, intent, heading, body,
-                                   brand_of.get(mid, ''))}],
+                                   brand_of.get(mid, ''), stype)}],
                     **kwargs
                 )
                 text = (resp.choices[0].message.content or '').strip()
@@ -381,7 +437,8 @@ def main():
                 "where answers.reviewed_at is null" if args.regenerate else
                 "where answers.generated_by is null\n"
                 "                    or answers.generated_by = 'raw-section'"),
-                (mid, intent, args.lang, text, url, args.model, form))
+                (mid, intent, args.lang, text, url,
+                 args.model + ('+datasheet' if stype == 'datasheet' else ''), form))
             # Never trust the API call as proof of a write. Count the row.
             if cur.fetchone() is None:
                 skipped += 1
