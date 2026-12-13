@@ -451,6 +451,14 @@
    "require": [
     "(?i)potassium"
    ]
+  },
+  {
+   "answer_id": 17951,
+   "label": "Sudafed Sinus (pseudoephedrine) dose - no paracetamol liver-damage overdose text (data sheet 4.9 error)",
+   "require": [
+    "(?i)^(?![\\s\\S]*liver)",
+    "4 tablets"
+   ]
   }
  ]
 }

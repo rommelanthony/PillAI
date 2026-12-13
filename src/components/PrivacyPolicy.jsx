@@ -35,6 +35,7 @@ const T = {
       "Dose schedule and which doses you marked as taken.",
       "Progress counters, XP and badges.",
       "A random Cheer Squad key for this device (the server keeps only a scrambled copy).",
+      "Leaflet cards for your medicines (missed dose, key facts, brand changes). The app downloads the same list for every user and picks out your medicines on this device, so Pill-AI is never told which medicines you take.",
     ],
     noteLocal: "Stored using your browser’s localStorage on this device only.",
     hNotifications: "Notifications & permissions",

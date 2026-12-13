@@ -42,7 +42,7 @@ export function restStore({ url, key }) {
       const [medicines, names, docs, confusables, slots] = await Promise.all([
         getAll('medicines?select=id,key,generic_name,is_active&order=id'),
         getAll('medicine_names?select=medicine_id,name,kind&order=id'),
-        getAll('cmi_documents?select=id,medicine_id,source_url,source_filename,form_group,cmi_version_date,fetched_at,withdrawn_at&order=id'),
+        getAll('cmi_documents?select=id,medicine_id,source_url,source_filename,form_group,cmi_version_date,fetched_at,withdrawn_at,source_type&order=id'),
         getAll('confusable_pairs?select=a_id,b_id'),
         getAll('rpc/answer_slots?select=*&order=id'),
       ]);
@@ -84,6 +84,20 @@ export function restStore({ url, key }) {
       });
       if (!r.ok) throw new Error(`Supabase quiz_questions_for: HTTP ${r.status}`);
       return r.json();
+    },
+    // Medicine info cards (/api/cards): the answer types the My medicines
+    // cards use, for every medicine at once, and the brand explainers. With
+    // the anon key RLS returns reviewed, non-stale rows only; with the staging
+    // service key, unreviewed rows are dropped here unless allowed.
+    async getCardContent({ allowUnreviewed = false } = {}) {
+      const [answers, brands] = await Promise.all([
+        getAll('answers?intent=in.(missed_dose,used_for,how_to_take,first_week)&lang=eq.en&is_stale=is.false' +
+          '&select=id,medicine_id,intent,form_group,lang,body,reviewed_at,is_stale,source_url&order=id'),
+        getAll('brand_switches?select=id,medicine_id,old_brand,new_brand,product,change_window,explainer,notice_url,notice_title,notice_fetched_at,reviewed_at' +
+          '&order=notice_fetched_at.desc.nullslast,id.desc'),
+      ]);
+      const ok = (r) => r.reviewed_at || allowUnreviewed;
+      return { answers: answers.filter(ok), brands: brands.filter(ok) };
     },
     // Beta logging: the shape of the query only (route, medicine, answer id,
     // timing, a random per-tab session id). Never the text, never a user id.
