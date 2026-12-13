@@ -2,30 +2,15 @@
 // template, shown as plain text (never as HTML). Buttons let the user answer
 // the bot's question (which form, which medicine, which topic) without typing.
 
-const INTENT_LABELS = {
-  used_for: 'What it is used for',
-  dose: 'How to take it',
-  side_effects: 'Side effects',
-};
+import { chatStrings } from '../i18n/chat.js';
 
-const FORM_LABELS = {
-  oral_solid: 'Tablets or capsules',
-  oral_liquid: 'Liquid (syrup or suspension)',
-  inhaled: 'Inhaler',
-  nasal: 'Nasal spray',
-  sublingual: 'Under the tongue',
-  injection: 'Injection',
-  topical: 'Cream, gel or patch',
-  eye_ear: 'Eye or ear drops',
-  rectal_vaginal: 'Suppository or pessary',
-  multiple: 'Several forms (one leaflet)',
-  other: 'Another form',
-  unknown: 'Another form',
-};
+// The server adds this English line when the user picked another language.
+// The chat shows its own note in the user's language instead.
+const SERVER_ENGLISH_NOTE = 'This answer is in English.';
 
-function optionLabel(o) {
-  if (o.form_group) return FORM_LABELS[o.form_group] || o.form_group;
-  if (o.intent) return INTENT_LABELS[o.intent] || o.intent;
+function optionLabel(o, s) {
+  if (o.form_group) return s.form(o.form_group);
+  if (o.intent && !o.label) return s.intent(o.intent);
   return o.label || o.medicine_key;
 }
 
@@ -40,22 +25,38 @@ function withPhoneLinks(line, key) {
   );
 }
 
-function formatDate(iso) {
+function formatDate(iso, tag = 'en-NZ') {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'long', year: 'numeric' });
+  try {
+    return d.toLocaleDateString(tag, { day: 'numeric', month: 'long', year: 'numeric' });
+  } catch {
+    return d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
 }
 
-export default function ChatReply({ reply, onOption, disabled }) {
+// A safety line in the user's language, with the English underneath so a
+// weak translation can never hide it.
+function SafetyLine({ s, k, className }) {
+  return (
+    <div className={className}>
+      {!s.isEnglish && <div lang={s.tag}>{withPhoneLinks(s(k), `${k}-t`)}</div>}
+      <div lang="en">{withPhoneLinks(s.english(k), `${k}-en`)}</div>
+    </div>
+  );
+}
+
+export default function ChatReply({ reply, onOption, disabled, language = 'English' }) {
   if (!reply) return null;
+  const s = chatStrings(language);
   const { route, text, options = [], source, draft, extras } = reply;
   const healthify = (extras?.healthify || []).filter((l) => l?.url);
 
   // The source line is shown separately below, so strip it from the body.
   const body = String(text || '')
     .split('\n')
-    .filter((l) => !l.startsWith('Source: Medsafe') && !l.startsWith('Source: Pharmac') && !l.startsWith('[UNREVIEWED DRAFT'))
+    .filter((l) => !l.startsWith('Source: Medsafe') && !l.startsWith('Source: Pharmac') && !l.startsWith('[UNREVIEWED DRAFT') && !l.startsWith(SERVER_ENGLISH_NOTE))
     .join('\n')
     .trim();
 
@@ -66,22 +67,29 @@ export default function ChatReply({ reply, onOption, disabled }) {
       className={`answer-box route-${route}${isEmergency ? ' emergency' : ''}`}
       role={isEmergency ? 'alert' : 'status'}
       aria-live={isEmergency ? 'assertive' : 'polite'}
-      lang="en"
+      lang={s.tag}
     >
       {draft && (
-        <div className="draft-banner">
-          Unreviewed draft (test build only). Not checked by a pharmacist.
-        </div>
+        <div className="draft-banner">{s('draftBanner')}</div>
       )}
 
-      <div className="answer-text" style={{ whiteSpace: 'pre-wrap' }}>
+      {/* Answers and fixed templates are English only, for now. Say so in the
+          user's language before the English text. */}
+      {!s.isEnglish && isEmergency && (
+        <div className="answer-text answer-emergency-line" lang={s.tag}>{withPhoneLinks(s('emergencyLine'), 'em')}</div>
+      )}
+      {!s.isEnglish && (
+        <div className="answer-language-note" role="note">{s('englishOnlyNote')}</div>
+      )}
+
+      <div className="answer-text" lang="en" style={{ whiteSpace: 'pre-wrap' }}>
         {body.split('\n').map((line, i) => (
           <div key={i}>{line ? withPhoneLinks(line, i) : ' '}</div>
         ))}
       </div>
 
       {options.length > 0 && (
-        <div className="reply-options" role="group" aria-label="Choose one">
+        <div className="reply-options" role="group" aria-label={s('chooseOne')}>
           {options.map((o, i) => (
             <button
               key={i}
@@ -90,7 +98,7 @@ export default function ChatReply({ reply, onOption, disabled }) {
               disabled={disabled}
               onClick={() => onOption?.(o)}
             >
-              {optionLabel(o)}
+              {optionLabel(o, s)}
             </button>
           ))}
         </div>
@@ -99,12 +107,12 @@ export default function ChatReply({ reply, onOption, disabled }) {
       {route === 'brand_switch' && source?.url && (
         <div className="answer-source">
           <div>
-            Source:{' '}
-            <a href={source.url} target="_blank" rel="noopener noreferrer">Pharmac brand-change notice</a>
-            {source.date && <>, retrieved {formatDate(source.date)}</>}.
+            {s('source')}:{' '}
+            <a href={source.url} target="_blank" rel="noopener noreferrer">{s('brandNotice')}</a>
+            {source.date && <>, {s('retrieved')} {formatDate(source.date, s.tag)}</>}.
           </div>
           {source.reviewed_at && (
-            <div>Checked by a New Zealand pharmacist on {formatDate(source.reviewed_at)}.</div>
+            <div>{s('checkedOn', formatDate(source.reviewed_at, s.tag))}</div>
           )}
         </div>
       )}
@@ -112,13 +120,13 @@ export default function ChatReply({ reply, onOption, disabled }) {
       {route === 'answer' && healthify.length > 0 && (
         <div className="answer-extras">
           <div className="answer-extras-label">
-            {healthify[0].label || 'Extra tips from Healthify (not part of the Medsafe leaflet)'}
+            {s.isEnglish && healthify[0].label ? healthify[0].label : s('healthifyLabel')}
           </div>
           <ul>
             {healthify.slice(0, 3).map((l) => (
               <li key={l.url}>
                 <a href={l.url} target="_blank" rel="noopener noreferrer">{l.title || 'Healthify'}</a>
-                {l.draft ? ' (unchecked link, test build)' : ''}
+                {l.draft ? s('uncheckedLink') : ''}
               </li>
             ))}
           </ul>
@@ -128,27 +136,23 @@ export default function ChatReply({ reply, onOption, disabled }) {
       {route === 'answer' && source?.url && (
         <div className="answer-source">
           <div>
-            Source:{' '}
+            {s('source')}:{' '}
             <a href={source.url} target="_blank" rel="noopener noreferrer">
-              {source.kind === 'data_sheet' ? 'Medsafe data sheet' : 'Medsafe consumer leaflet'}
+              {source.kind === 'data_sheet' ? s('dataSheet') : s('leaflet')}
               {source.filename ? ` (${source.filename.replace(/^DS_/, '').replace(/\.pdf$/i, '')})` : ''}
             </a>
             {source.date && (
-              <>, {source.date_kind === 'retrieved' ? 'retrieved' : 'dated'} {formatDate(source.date)}</>
+              <>, {source.date_kind === 'retrieved' ? s('retrieved') : s('dated')} {formatDate(source.date, s.tag)}</>
             )}
             .
           </div>
           {source.kind === 'data_sheet' && (
-            <div className="answer-datasheet-note">
-              There is no consumer leaflet for this medicine. This answer was written in plain words from the Medsafe data sheet, which is written for doctors and pharmacists.
-            </div>
+            <div className="answer-datasheet-note">{s('dataSheetNote')}</div>
           )}
           {source.reviewed_at && (
-            <div>Checked by a New Zealand pharmacist on {formatDate(source.reviewed_at)}.</div>
+            <div>{s('checkedOn', formatDate(source.reviewed_at, s.tag))}</div>
           )}
-          <div className="answer-disclaimer">
-            General information from the medicine leaflet, not advice for you personally. Ask your pharmacist or doctor, or call Healthline on <a href="tel:0800611116">0800 611 116</a>. In an emergency call <a href="tel:111">111</a>.
-          </div>
+          <SafetyLine s={s} k="disclaimer" className="answer-disclaimer" />
         </div>
       )}
     </div>
