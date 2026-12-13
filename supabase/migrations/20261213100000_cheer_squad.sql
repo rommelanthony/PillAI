@@ -10,6 +10,11 @@
 --   * Events are deleted after 30 days, invites after they expire, and a
 --     person can delete themselves (and every link and event) at any time.
 --
+-- Older, empty cheer_links / cheer_events tables from an earlier Firebase-era
+-- design exist in this database (auth.uid() based, with free-text messages).
+-- Nothing uses them; these tables use different names so they can be dropped
+-- separately.
+--
 -- Tables have RLS on and no policies, and anon/authenticated lose all table
 -- rights: the only way in is the security-definer functions below, each of
 -- which first turns the caller's secret into their member id.
@@ -33,16 +38,16 @@ create table if not exists public.cheer_invites (
 create index if not exists cheer_invites_owner on public.cheer_invites (owner_id);
 
 -- One row per pair, smaller id first.
-create table if not exists public.cheer_links (
+create table if not exists public.cheer_pairs (
   a           uuid not null references public.cheer_members(id) on delete cascade,
   b           uuid not null references public.cheer_members(id) on delete cascade,
   created_at  timestamptz not null default now(),
   primary key (a, b),
   check (a < b)
 );
-create index if not exists cheer_links_b on public.cheer_links (b);
+create index if not exists cheer_pairs_b on public.cheer_pairs (b);
 
-create table if not exists public.cheer_events (
+create table if not exists public.cheer_messages (
   id          bigserial primary key,
   from_id     uuid not null references public.cheer_members(id) on delete cascade,
   to_id       uuid not null references public.cheer_members(id) on delete cascade,
@@ -52,15 +57,15 @@ create table if not exists public.cheer_events (
   created_at  timestamptz not null default now(),
   read_at     timestamptz
 );
-create index if not exists cheer_events_to on public.cheer_events (to_id, created_at desc);
-create index if not exists cheer_events_from on public.cheer_events (from_id, created_at desc);
+create index if not exists cheer_messages_to on public.cheer_messages (to_id, created_at desc);
+create index if not exists cheer_messages_from on public.cheer_messages (from_id, created_at desc);
 
 alter table public.cheer_members enable row level security;
 alter table public.cheer_invites enable row level security;
-alter table public.cheer_links   enable row level security;
-alter table public.cheer_events  enable row level security;
-revoke all on public.cheer_members, public.cheer_invites, public.cheer_links, public.cheer_events from anon, authenticated;
-revoke all on sequence public.cheer_events_id_seq from anon, authenticated;
+alter table public.cheer_pairs   enable row level security;
+alter table public.cheer_messages  enable row level security;
+revoke all on public.cheer_members, public.cheer_invites, public.cheer_pairs, public.cheer_messages from anon, authenticated;
+revoke all on sequence public.cheer_messages_id_seq from anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Helpers (not callable by the app)
@@ -87,18 +92,18 @@ end $$;
 
 create or replace function public.cheer_linked(x uuid, y uuid)
 returns boolean language sql stable security definer set search_path = public as $$
-  select exists (select 1 from cheer_links where a = least(x, y) and b = greatest(x, y));
+  select exists (select 1 from cheer_pairs where a = least(x, y) and b = greatest(x, y));
 $$;
 
 -- Housekeeping, run on the way through: old events, expired invites, and
 -- members with no links who have not opened the app in 180 days.
 create or replace function public.cheer_tidy()
 returns void language sql security definer set search_path = public as $$
-  delete from cheer_events  where created_at < now() - interval '30 days';
+  delete from cheer_messages  where created_at < now() - interval '30 days';
   delete from cheer_invites where expires_at < now();
   delete from cheer_members m
    where m.last_seen_at < now() - interval '180 days'
-     and not exists (select 1 from cheer_links l where l.a = m.id or l.b = m.id);
+     and not exists (select 1 from cheer_pairs l where l.a = m.id or l.b = m.id);
 $$;
 
 revoke all on function public.cheer_me(text, boolean), public.cheer_linked(uuid, uuid), public.cheer_tidy() from public, anon, authenticated;
@@ -184,7 +189,7 @@ begin
     return jsonb_build_object('ok', false, 'error', 'own_code');
   end if;
 
-  insert into cheer_links (a, b) values (least(me, inv.owner_id), greatest(me, inv.owner_id))
+  insert into cheer_pairs (a, b) values (least(me, inv.owner_id), greatest(me, inv.owner_id))
     on conflict do nothing;
   delete from cheer_invites where code = inv.code;
   update cheer_members set failed_joins = 0, failed_since = null where id = me;
@@ -211,7 +216,7 @@ begin
     'me', (select jsonb_build_object('id', id, 'nickname', nickname) from cheer_members where id = me),
     'squad', coalesce((
       select jsonb_agg(jsonb_build_object('id', o.id, 'nickname', o.nickname, 'since', l.created_at) order by o.nickname)
-        from cheer_links l
+        from cheer_pairs l
         join cheer_members o on o.id = case when l.a = me then l.b else l.a end
        where l.a = me or l.b = me), '[]'::jsonb),
     'events', coalesce((
@@ -219,7 +224,7 @@ begin
                                           'preset', e.preset, 'milestone', e.milestone,
                                           'at', e.created_at, 'read', e.read_at is not null)
                        order by e.created_at desc)
-        from (select * from cheer_events where to_id = me and created_at > now() - interval '30 days'
+        from (select * from cheer_messages where to_id = me and created_at > now() - interval '30 days'
                order by created_at desc limit 50) e
         join cheer_members f on f.id = e.from_id), '[]'::jsonb),
     'invites', coalesce((
@@ -240,23 +245,23 @@ begin
   if p_kind not in ('CHEER','NUDGE','CHECKED','NUDGE_REQUEST','CHEER_REQUEST') then
     raise exception 'bad_kind' using errcode = '22023';
   end if;
-  if (select count(*) from cheer_events where from_id = me and created_at > now() - interval '1 hour') >= 30 then
+  if (select count(*) from cheer_messages where from_id = me and created_at > now() - interval '1 hour') >= 30 then
     return jsonb_build_object('ok', false, 'error', 'slow_down');
   end if;
   if p_to is not null then
     if not cheer_linked(me, p_to) then
       return jsonb_build_object('ok', false, 'error', 'not_in_squad');
     end if;
-    insert into cheer_events (from_id, to_id, kind, preset, milestone)
+    insert into cheer_messages (from_id, to_id, kind, preset, milestone)
       values (me, p_to, p_kind, p_preset, p_milestone);
     sent := 1;
   else
     if p_kind not in ('NUDGE_REQUEST','CHEER_REQUEST') then
       raise exception 'needs_recipient' using errcode = '22023';
     end if;
-    insert into cheer_events (from_id, to_id, kind, preset, milestone)
+    insert into cheer_messages (from_id, to_id, kind, preset, milestone)
       select me, case when l.a = me then l.b else l.a end, p_kind, p_preset, p_milestone
-        from cheer_links l where l.a = me or l.b = me;
+        from cheer_pairs l where l.a = me or l.b = me;
     get diagnostics sent = row_count;
   end if;
   return jsonb_build_object('ok', true, 'sent', sent);
@@ -266,7 +271,7 @@ create or replace function public.cheer_mark_read(p_secret text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := cheer_me(p_secret, false);
 begin
-  update cheer_events set read_at = now() where to_id = me and read_at is null;
+  update cheer_messages set read_at = now() where to_id = me and read_at is null;
   return jsonb_build_object('ok', true);
 end $$;
 
@@ -275,8 +280,8 @@ create or replace function public.cheer_remove(p_secret text, p_other uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := cheer_me(p_secret, false);
 begin
-  delete from cheer_links where a = least(me, p_other) and b = greatest(me, p_other);
-  delete from cheer_events where (from_id = me and to_id = p_other) or (from_id = p_other and to_id = me);
+  delete from cheer_pairs where a = least(me, p_other) and b = greatest(me, p_other);
+  delete from cheer_messages where (from_id = me and to_id = p_other) or (from_id = p_other and to_id = me);
   return jsonb_build_object('ok', true);
 end $$;
 
