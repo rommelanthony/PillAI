@@ -29,7 +29,7 @@ if (missing.length) {
   console.error(
     `[firebase] Missing config: ${missing.join(', ')}. ` +
     'Set the VITE_FIREBASE_* variables (see .env.example) and rebuild — ' +
-    'reminders, Cheer Squad and sign-in will not work without them.'
+    'Cheer Squad will not work without them (reminders do not use Firebase).'
   );
 }
 

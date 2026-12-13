@@ -147,14 +147,15 @@ function clearWebTimers(tags) {
 async function showWebNotification(r) {
   webTimers.delete(r.tag);
   try {
-    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-    const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) await reg.showNotification(r.title, { body: r.body, tag: r.tag, data: { tag: r.tag } });
-    else new Notification(r.title, { body: r.body, tag: r.tag });
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) await reg.showNotification(r.title, { body: r.body, tag: r.tag, data: { tag: r.tag } });
+      else new Notification(r.title, { body: r.body, tag: r.tag });
+    }
   } catch (e) {
     console.warn('[reminders] could not show notification', e);
   }
-  // Also tell the page, so it can show its in-app toast.
+  // Also tell the page, so it shows its in-app toast (even without permission).
   window.dispatchEvent(new CustomEvent('pillai:reminder', { detail: r }));
 }
 
