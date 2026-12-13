@@ -84,11 +84,14 @@ const T = {
     weCollect: [
       "Kāore he pūkete e hiahiatia ana. Kāore mātou e pātai mō tō ingoa, īmēra, wāhitau hoki.",
       "Kāore he hītori rongoā e tukuna ki ā mātou tūmau e te taupānga.",
+      "Ina pēhia e koe a “Tirohia ōku rongoā ngātahi”, ka tukuna kotahi ngā ingoa kei tō rārangi hei kimi i ō rātou pukapuka Medsafe. Kāore e tiakina, kāore hoki e tuhia.",
+      "Ko ngā whakahounga rongoā (he pukapuka hou, kua tangohia rānei, he huringa waitohu) ka tikiakehia hei rārangi kotahi mō te katoa, ā, ka whakaritea ki tō waea, nō reira kāore rawa mātou e mōhio ki ō rongoā.",
       "Kāore mātou e kohikohi whakaaro ai i ngā pārongo tairongo.",
     ],
     hOnDevice: "Ngā mea ka noho ki tō pūrere",
     onDevice: [
       "Ngā tautuhinga whakamahara (ingoa rongoā, roanga/roa-tonu, ngā wā ia rā, ngā wā i tīpakohia).",
+      "Tō rārangi Aku rongoā me ngā whakahounga rongoā kua whakakorea e koe.",
       "Te mahere horopeta me ngā horopeta i tohua e koe kua tangohia.",
       "Ngā kaute ahunga, XP me ngā tohu.",
       "He kī Cheer Squad matapōkere mō tēnei pūrere (he kape kua whakapōrearea anake kei tō mātou tūmau).",
@@ -134,11 +137,14 @@ const T = {
     weCollect: [
       "E lē mana‘omia se account. E lē matou fesili mo lou igoa, īmeili, po o lou tuatusi.",
       "E lē siiina e le app se tala‘aga o vaila‘au i a matou ‘au‘aunaga.",
+      "A e oomi le “Siaki fa‘atasi o‘u vaila‘au”, e lafo fa‘atasi igoa o lau lisi e su‘e ai a latou pepa Medsafe. E lē teuina pe tusia.",
+      "O fa‘afouga o vaila‘au (pepa fou po‘o pepa ua aveese, suiga o ituaiga) e la‘u mai o se lisi e tasi mo tagata uma ma fa‘atusatusa i lau telefoni, o lea matou te lē iloa ai lava ou vaila‘au.",
       "E lē matou taumafai e aoina fa‘amatalaga ma‘ale‘ale.",
     ],
     hOnDevice: "O mea e tumau i lau masini",
     onDevice: [
       "Fausiaga o fa‘amanatu (igoa o le vaila‘au, umi/umi-tumau, taimi i le aso, taimi na e filifilia).",
+      "Lau lisi O‘u vaila‘au ma fa‘afouga o vaila‘au ua e fa‘ate‘aina.",
       "Kalena o inuga ma inuga na e fa‘ailogaina ua ‘Meds Taken’.",
       "Faitauga o le alualu i luma, XP ma fa‘ailoga.",
       "O se ki fa‘afuase‘i a le Cheer Squad mo lenei masini (e na‘o se kopi ua fa‘afenumiina e teu e la matou ‘au‘aunaga).",
@@ -184,11 +190,14 @@ const T = {
     weCollect: [
       "无需账号。我们不会索要你的姓名、邮箱或地址。",
       "应用不会把用药历史上传到我们的服务器。",
+      "当你点“一起检查我的药品”时，你清单上的药名会发送一次，用于查找对应的 Medsafe 说明书。不会保存或记录。",
+      "药品更新（新增或撤回的说明书、品牌变更）以同一份清单下载给所有人，并在你的手机上匹配，所以我们永远不会知道你用哪些药。",
       "我们不会有意收集任何敏感个人信息。",
     ],
     hOnDevice: "哪些数据保存在你的设备上",
     onDevice: [
       "提醒设置（药名、时长/长期、每日次数、具体时间）。",
+      "你的“我的药品”清单，以及你已关闭的药品更新。",
       "剂量日程以及你标记为已服用的记录。",
       "进度计数、XP 和徽章。",
       "本设备的一个随机加油小队密钥（服务器只保存其不可还原的处理后副本）。",
