@@ -8,6 +8,8 @@ import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import * as H from './store';
 import { syncHealthReminders } from './reminders';
 import { addMyMed } from '../myMeds';
+import { loadMedInfo, cachedInfo, infoFor } from './medInfo';
+import { WelcomeCard, MissedDoseSheet, BrandNote } from './MedInfo';
 
 const VIEWS = [
   ['meds', '💊 Meds'],
@@ -58,6 +60,21 @@ export default function MyMedsPanel() {
       clearInterval(tick);
     };
   }, [commit]);
+
+  // Leaflet cards (missed dose, welcome, brand change): one shared feed,
+  // matched here. Every medicine on the phone, all people.
+  const [medInfo, setMedInfo] = useState(() => cachedInfo());
+  const [infoSig, setInfoSig] = useState(null);
+  const allNames = [...new Set(state.meds.map((m) => m.name.trim().toLowerCase()))].sort().join('|');
+  const infoLoading = !!allNames && infoSig !== allNames;
+  useEffect(() => {
+    if (!allNames) return undefined;
+    let live = true;
+    loadMedInfo(allNames.split('|'))
+      .then((r) => { if (live) setMedInfo(r); })
+      .finally(() => { if (live) setInfoSig(allNames); });
+    return () => { live = false; };
+  }, [allNames]);
 
   const flash = (msg) => { setNote(msg); setTimeout(() => setNote(''), 3500); };
 
@@ -132,6 +149,7 @@ export default function MyMedsPanel() {
         <MedsView
           state={state} meds={meds} now={now} person={person}
           form={form} setForm={setForm} commit={commit} flash={flash}
+          medInfo={medInfo} infoLoading={infoLoading}
         />
       )}
       {view === 'calendar' && <CalendarView state={state} personId={personId} now={now} />}
@@ -143,7 +161,10 @@ export default function MyMedsPanel() {
   );
 }
 
-function MedsView({ state, meds, now, person, form, setForm, commit, flash }) {
+function MedsView({ state, meds, now, person, form, setForm, commit, flash, medInfo, infoLoading }) {
+  const [sheet, setSheet] = useState(null); // null | { kind: 'welcome' | 'missed', medId }
+  const infoOf = (m) => infoFor(medInfo, m.name) || (infoLoading ? { status: 'loading' } : null);
+
   const saveForm = (e) => {
     e.preventDefault();
     const times = form.times.filter(Boolean);
@@ -158,11 +179,17 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash }) {
       personId: person.id,
     };
     if (!String(form.name).trim()) return;
+    const isNew = !form.id && !meds.some((m) => m.name.toLowerCase() === String(form.name).trim().toLowerCase());
     const next = form.id ? H.updateMed(form.id, input) : H.addMed(input);
     if (person.self) addMyMed(form.name); // the Learn quiz asks about the patient's own medicines
     commit(next, { resync: true });
     setForm(null);
     flash(form.id ? 'Saved' : `${form.name} added`);
+    // A new medicine: show its welcome card (key facts from the leaflet).
+    if (isNew) {
+      const added = next.meds.find((m) => m.personId === person.id && m.name.toLowerCase() === String(form.name).trim().toLowerCase());
+      if (added) setSheet({ kind: 'welcome', medId: added.id });
+    }
   };
 
   if (form) {
@@ -224,6 +251,14 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash }) {
     );
   }
 
+  const sheetMed = sheet && meds.find((m) => m.id === sheet.medId);
+  if (sheetMed) {
+    const close = () => setSheet(null);
+    return sheet.kind === 'missed'
+      ? <MissedDoseSheet med={sheetMed} info={infoOf(sheetMed)} doses={state.doses} now={now} onClose={close} />
+      : <WelcomeCard med={sheetMed} info={infoOf(sheetMed)} onClose={close} />;
+  }
+
   return (
     <div>
       {!meds.length && (
@@ -245,6 +280,12 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash }) {
                   {!r.tracked && m.supply != null && !m.unitsPerDose ? ' · add tablets each time (✏️) to count down supply' : ''}
                   {m.repeatsLeft != null ? ` · ${m.repeatsLeft} repeat${m.repeatsLeft === 1 ? '' : 's'}` : ''}
                 </span>
+                <span className="medinfo-links">
+                  <button className="linkish" onClick={() => setSheet({ kind: 'missed', medId: m.id })}>Missed a dose?</button>
+                  {' · '}
+                  <button className="linkish" onClick={() => setSheet({ kind: 'welcome', medId: m.id })}>About this medicine</button>
+                </span>
+                {infoOf(m)?.med?.brand && <BrandNote brand={infoOf(m).med.brand} name={m.name} compact />}
               </div>
               <div className="med-actions">
                 <button

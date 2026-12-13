@@ -75,6 +75,20 @@ export function restStore({ url, key }) {
       if (!r.ok) throw new Error(`Supabase quiz_questions_for: HTTP ${r.status}`);
       return r.json();
     },
+    // Medicine info cards (/api/cards): the answer types the My medicines
+    // cards use, for every medicine at once, and the brand explainers. With
+    // the anon key RLS returns reviewed, non-stale rows only; with the staging
+    // service key, unreviewed rows are dropped here unless allowed.
+    async getCardContent({ allowUnreviewed = false } = {}) {
+      const [answers, brands] = await Promise.all([
+        getAll('answers?intent=in.(missed_dose,used_for,how_to_take,first_week)&lang=eq.en&is_stale=is.false' +
+          '&select=id,medicine_id,intent,form_group,lang,body,reviewed_at,is_stale,source_url&order=id'),
+        getAll('brand_switches?select=id,medicine_id,old_brand,new_brand,product,change_window,explainer,notice_url,notice_title,notice_fetched_at,reviewed_at' +
+          '&order=notice_fetched_at.desc.nullslast,id.desc'),
+      ]);
+      const ok = (r) => r.reviewed_at || allowUnreviewed;
+      return { answers: answers.filter(ok), brands: brands.filter(ok) };
+    },
     async logQuestion(entry) {
       // Only the shape of the query: never the text, never a user id.
       await fetch(`${base}/question_log`, {
