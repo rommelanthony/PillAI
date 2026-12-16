@@ -1,4 +1,4 @@
-// src/health/MedInfo.jsx
+// src/health/MedInfoCards.jsx (not MedInfo.jsx: Windows can't tell it from medInfo.js)
 //
 // Leaflet-based cards on the My medicines screen:
 //   - WelcomeCard:     the key facts when a medicine is added

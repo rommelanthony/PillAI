@@ -9,7 +9,7 @@ import * as H from './store';
 import { syncHealthReminders } from './reminders';
 import { addMyMed } from '../myMeds';
 import { loadMedInfo, cachedInfo, infoFor } from './medInfo';
-import { WelcomeCard, MissedDoseSheet, BrandNote } from './MedInfo';
+import { WelcomeCard, MissedDoseSheet, BrandNote } from './MedInfoCards';
 import { shareText } from '../ui/share';
 import BackupView from './BackupView';
 import { isNativeApp } from '../notifications/api';
