@@ -27,11 +27,14 @@ const T = {
     weCollect: [
       "No account is required. We do not ask for your name, email, or address.",
       "No medicine history is uploaded to our servers by the app.",
+      "When you tap Check my medicines together, the names on your list are sent once to look up their Medsafe leaflets. They are not saved or logged.",
+      "Medicine updates (new or withdrawn leaflets, brand changes) are downloaded as one list for everyone and matched on your phone, so we never learn which medicines you take.",
       "We do not intentionally collect any sensitive personal information.",
     ],
     hOnDevice: "What stays on your device",
     onDevice: [
       "Reminder setup (medicine name, duration/long-term, times per day, chosen times).",
+      "Your My medicines list and which medicine updates you have dismissed.",
       "Dose schedule and which doses you marked as taken.",
       "Progress counters, XP and badges.",
       "A random Cheer Squad key for this device (the server keeps only a scrambled copy).",

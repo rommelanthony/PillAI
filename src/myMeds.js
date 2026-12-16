@@ -20,3 +20,24 @@ export function removeMyMed(name) {
   localStorage.setItem(KEY, JSON.stringify(list));
   return list;
 }
+
+// Medicines in the "My medicines" health store (src/health/store.js, key
+// "pillai:health", PR #4), read directly so this works with or without it.
+// personId 'me' only for the interaction check: a caregiver's list is a
+// different person, so their medicines are never mixed with the user's.
+function healthMeds({ everyone = false } = {}) {
+  try {
+    const s = JSON.parse(localStorage.getItem('pillai:health')) || {};
+    return (s.meds || []).filter((m) => m && m.name && (everyone || (m.personId || 'me') === 'me')).map((m) => String(m.name));
+  } catch { return []; }
+}
+
+const uniq = (list) => {
+  const seen = new Set();
+  return list.filter((n) => { const k = n.trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+};
+
+// The person's own medicines, from both lists.
+export function getOwnMedNames() { return uniq([...getMyMeds(), ...healthMeds()]); }
+// Everyone's medicines on this phone (change alerts cover a parent's or child's too).
+export function getAllMedNames() { return uniq([...getMyMeds(), ...healthMeds({ everyone: true })]); }

@@ -85,6 +85,30 @@ export function restStore({ url, key }) {
       if (!r.ok) throw new Error(`Supabase quiz_questions_for: HTTP ${r.status}`);
       return r.json();
     },
+    // Interaction checker, through public.interactions_for(): every pair of
+    // these medicines one leaflet names the other. Only pharmacist-approved
+    // rows carry a quote; the rest come back as checked: false with no text.
+    async getInteractions(ids) {
+      const r = await fetch(`${base}/rpc/interactions_for`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ med_ids: ids.map(Number) }),
+      });
+      if (!r.ok) throw new Error(`Supabase interactions_for: HTTP ${r.status}`);
+      return r.json();
+    },
+    // Change alerts feed: the same for everyone, so no medicine is named in
+    // the request. Leaflet changes from the weekly refresh, and brand changes
+    // a pharmacist has reviewed (RLS hides the rest).
+    async getChanges(sinceIso) {
+      const since = encodeURIComponent(sinceIso);
+      const [leaflets, brands] = await Promise.all([
+        fetch(`${base}/medicine_changes?created_at=gt.${since}&select=id,medicine_id,kind,product,source_url,detected_on,created_at&order=created_at.desc&limit=500`, { headers }),
+        fetch(`${base}/brand_switches?reviewed_at=gt.${since}&select=id,medicine_id,old_brand,new_brand,product,change_window,explainer,notice_url,reviewed_at&order=reviewed_at.desc&limit=200`, { headers }),
+      ]);
+      if (!leaflets.ok) throw new Error(`Supabase medicine_changes: HTTP ${leaflets.status}`);
+      return { leaflets: await leaflets.json(), brands: brands.ok ? await brands.json() : [] };
+    },
     // Medicine info cards (/api/cards): the answer types the My medicines
     // cards use, for every medicine at once, and the brand explainers. With
     // the anon key RLS returns reviewed, non-stale rows only; with the staging

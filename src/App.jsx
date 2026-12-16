@@ -7,6 +7,7 @@ import { chatStrings, CHAT_LANGS, LANG_TAG } from './i18n/chat.js';
 import { betaSession, APP_VERSION } from './beta.js';
 import { useSwipeable } from 'react-swipeable';
 import { LearnCard } from './LearnCard.jsx';
+import { MyMedsCard } from './MyMedsCard.jsx';
 import { NUDGE_MS, buildNudgeTitle, buildNudgeBody } from './notifications/nudgeCopy';
 import {
   scheduleReminder, cancelReminder, cancelRemindersByPrefix, syncReminders,
@@ -1583,6 +1584,7 @@ try {
                 <MyMedsPanel />
                   </div>
                 )}
+                {activeTab === 'track' && <MyMedsCard refreshKey={reminderDrug} />}
 
                 {activeTab === 'voice' && (
                 <div className="card voice-card">

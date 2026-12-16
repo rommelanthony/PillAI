@@ -34,7 +34,9 @@ anything is written and an automatic rollback if the canaries fail.
   8  validate   validate_corpus.py with the full-text JSON. A canary failure rolls
                 this run back (answers, sections, documents, files) and
                 validates again.
-  9  report     refresh-reports/refresh-YYYY-MM-DD.txt + one line in history.log.
+  9  alerts     a PASSED run writes leaflet updated / withdrawn rows to
+                medicine_changes (change_alerts.py) for the app's change alerts.
+  10 report     refresh-reports/refresh-YYYY-MM-DD.txt + one line in history.log.
 
 Exit codes: 0 done (or nothing changed) | 1 canary failure, rolled back |
 2 gate tripped, nothing applied | 3 infrastructure error (network, database,
@@ -310,6 +312,14 @@ def patient_layer(log, run, R, today):
         P['stale_derived'] = m.group(1).strip() if m else 'ran (no summary line)'
     except Exception as e:
         P['stale_derived'] = f'FAILED - {mask(str(e))}'
+    try:
+        # Interaction checker: new leaflet text gives new candidates (unreviewed),
+        # and quotes from changed or withdrawn leaflets stop serving.
+        _, out = run_child(log, run / 'interactions-sync.txt', 'gen_interactions.py', 'sync', '--commit')
+        m = re.search(r'(interactions: .*)', out)
+        P['interactions'] = m.group(1).strip() if m else 'ran (no summary line)'
+    except Exception as e:
+        P['interactions'] = f'FAILED - {mask(str(e))}'
     try:
         _, out = run_child(log, run / 'stale-quiz.txt', 'quiz/gen_quiz.py', 'stale', '--commit')
         m = re.search(r'(quiz: .*)', out)
@@ -591,6 +601,20 @@ def main():
         else:
             R['outcome'] = 'PASS'
             code = 0
+            # Change alerts for the app, only for a run that stands. A failure
+            # here is reported; it does not undo the refresh.
+            log('9 change alerts')
+            try:
+                import change_alerts
+                changed_files = [t['file'] for t in res['text_changed'] if t['file'] not in refused]
+                n = change_alerts.record(cur, today, changed_files, removed)
+                conn.commit()
+                R['notes'].append(f'change alerts: {n}')
+                log(f'  {n}')
+            except Exception as e:
+                conn.rollback()
+                R['notes'].append(f'change alerts FAILED - {type(e).__name__}: {mask(str(e))}')
+                log(f'  FAILED - {mask(str(e))}')
     except GateTripped as e:
         R['outcome'] = f'GATE - not applied: {e}'
         code = 2
