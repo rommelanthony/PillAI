@@ -4,12 +4,13 @@
 // calendar, side-effect diary, visit summary, and caregiver mode (several
 // people on one phone). All data stays on this phone (see store.js).
 
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import * as H from './store';
 import { syncHealthReminders } from './reminders';
 import { addMyMed } from '../myMeds';
 import { loadMedInfo, cachedInfo, infoFor } from './medInfo';
 import { WelcomeCard, MissedDoseSheet, BrandNote } from './MedInfo';
+import { shareText } from '../ui/share';
 
 const VIEWS = [
   ['meds', '💊 Meds'],
@@ -20,22 +21,13 @@ const VIEWS = [
 
 const emptyForm = { name: '', dosesPerDay: 1, unitsPerDose: 1, times: [''], supply: '', repeatsLeft: '', lowDays: H.DEFAULT_LOW_DAYS };
 
-async function shareText(title, text) {
-  try {
-    if (navigator.share) { await navigator.share({ title, text }); return 'shared'; }
-  } catch (e) {
-    if (e?.name === 'AbortError') return 'cancelled';
-  }
-  try { await navigator.clipboard.writeText(text); return 'copied'; } catch { return 'failed'; }
-}
-
 export default function MyMedsPanel() {
   const [state, setState] = useState(() => H.importLabelSupply());
   const [view, setView] = useState('meds');
   const [now, setNow] = useState(() => new Date());
   const [form, setForm] = useState(null);         // null | { ...emptyForm, id? }
   const [newPerson, setNewPerson] = useState(null); // null | string
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(null);       // null | { msg, action? }
 
   const personId = state.activePersonId;
   const person = state.people.find((p) => p.id === personId) || state.people[0];
@@ -76,7 +68,13 @@ export default function MyMedsPanel() {
     return () => { live = false; };
   }, [allNames]);
 
-  const flash = (msg) => { setNote(msg); setTimeout(() => setNote(''), 3500); };
+  // A short status line. With an action (e.g. Undo) it stays a little longer.
+  const noteTimer = useRef(null);
+  const flash = useCallback((msg, action = null) => {
+    setNote({ msg, action });
+    clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setNote(null), action ? 6000 : 3500);
+  }, []);
 
   const lowMeds = useMemo(
     () => meds.map((m) => ({ m, r: H.refillStatus(m, state.doses, now) })).filter(({ r }) => r.tracked && r.low),
@@ -143,7 +141,14 @@ export default function MyMedsPanel() {
         ))}
       </div>
 
-      {note && <p className="mymeds-note" role="status">{note}</p>}
+      {note && (
+        <p className="mymeds-note" role="status">
+          {note.msg}
+          {note.action && (
+            <button className="linkish" onClick={() => { note.action.run(); setNote(null); }}>{note.action.label}</button>
+          )}
+        </p>
+      )}
 
       {view === 'meds' && (
         <MedsView
@@ -290,7 +295,10 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash, medI
               <div className="med-actions">
                 <button
                   className={done ? 'chip done' : 'chip take'}
-                  onClick={() => { commit(H.logDose(m.id), { resync: true }); flash(`✅ ${m.name} logged`); }}
+                  onClick={() => {
+                    commit(H.logDose(m.id), { resync: true });
+                    flash(`✅ ${m.name} logged. `, { label: 'Undo', run: () => commit(H.undoDose(m.id), { resync: true }) });
+                  }}
                   title="Log a dose taken now"
                 >{done ? '✅ Done' : '✅ Taken'}</button>
                 {today > 0 && <button className="chip" title="Undo the last dose today" onClick={() => commit(H.undoDose(m.id), { resync: true })}>↩︎</button>}
@@ -311,6 +319,9 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash, medI
     </div>
   );
 }
+
+// A symbol as well as a colour, so the calendar works for colour-blind users.
+const CAL_MARK = { full: '✓', part: '½', none: '✗' };
 
 function CalendarView({ state, personId, now }) {
   const a = H.adherence(state, personId, 28, now);
@@ -333,12 +344,17 @@ function CalendarView({ state, personId, now }) {
           <span
             key={d.key}
             className={`cal-d ${d.status}`}
+            role="gridcell"
+            aria-label={`${d.date.toLocaleDateString('en-NZ', { weekday: 'long', day: 'numeric', month: 'long' })}: ${d.expected ? `${d.taken} of ${d.expected} taken` : 'nothing due'}`}
             title={`${d.date.toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' })}: ${d.expected ? `${d.taken} of ${d.expected}` : 'nothing due'}`}
-          >{d.date.getDate()}</span>
+          >
+            <span aria-hidden="true">{d.date.getDate()}</span>
+            {CAL_MARK[d.status] && <span className="cal-mark" aria-hidden="true">{CAL_MARK[d.status]}</span>}
+          </span>
         ))}
       </div>
       <p className="mymeds-small legend">
-        <span className="cal-d full sw" /> all taken <span className="cal-d part sw" /> some <span className="cal-d none sw" /> none
+        <span className="cal-d full sw">✓</span> all taken <span className="cal-d part sw">½</span> some <span className="cal-d none sw">✗</span> none
       </p>
       {a.missed > 0 && <p className="mymeds-small">{a.missed} dose{a.missed === 1 ? '' : 's'} not logged in the last 4 weeks. Missed one? Check the leaflet or ask your pharmacist what to do.</p>}
     </div>

@@ -18,6 +18,7 @@ import HowToPillAI from './components/HowToPillAI.jsx';
 import PrivacyPolicy from './components/PrivacyPolicy.jsx';
 import FAQ from './components/FAQ.jsx';
 import InstallAppButton from './InstallAppButton';
+import TextSizeButton from './ui/TextSizeButton';
 import IosInstallHint from './IosInstallHint';
 import { recordDoseTaken, dayKey } from './gamification/actions';
 import { apiUrl } from './apiBase';
@@ -44,6 +45,16 @@ const getTakenSet = () => new Set(JSON.parse(localStorage.getItem('takenTimestam
 let overdueCheckInFlight = false;
 
 // 💊 TrackCard Component
+
+// Question starters shown under an empty chat box. The label is in the
+// user's language; the text typed in is English because answers are matched
+// in English. The user finishes the sentence with their medicine's name.
+const SUGGESTED_STARTS = [
+  ['missed_dose', 'I missed a dose of '],
+  ['side_effects', 'What are the side effects of '],
+  ['dose', 'How do I take '],
+  ['alcohol', 'Can I drink alcohol with '],
+];
 
 function App() {
   const [loading, setLoading] = useState(false);
@@ -1034,6 +1045,8 @@ const nextDoseMs = nextDoseTime
       </select>
     </div>
 
+    <TextSizeButton />
+
     {/* 👉 Install entry point in the header */}
     <InstallAppButton />
   </div>
@@ -1114,6 +1127,26 @@ const nextDoseMs = nextDoseTime
 
 {language !== 'English' && (
   <p className="ask-language-hint" lang={LANG_TAG[language]}>{chatStrings(language)('askInEnglishHint')}</p>
+)}
+
+{!reply && !loading && !question.trim() && (
+  <div className="suggest-chips" role="group" aria-label={chatStrings(language)('suggestLabel')}>
+    <span className="suggest-label">{chatStrings(language)('suggestLabel')}:</span>
+    {SUGGESTED_STARTS.map(([intent, stem]) => (
+      <button
+        key={intent}
+        type="button"
+        className="reply-option"
+        onClick={() => {
+          setQuestion(stem);
+          requestAnimationFrame(() => {
+            const el = questionRef.current;
+            if (el) { el.focus(); el.setSelectionRange(stem.length, stem.length); autosizeTextarea(el); }
+          });
+        }}
+      >{chatStrings(language).intent(intent)}</button>
+    ))}
+  </div>
 )}
 
 <button className="send-button" type="submit" disabled={loading}>

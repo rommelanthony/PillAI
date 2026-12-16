@@ -1211,3 +1211,38 @@ textarea.answer-box {
 .report-actions { display: flex; gap: 8px; }
 .report-cancel { background: none; border: 1px solid #ccc; }
 .report-sent { color: #1b5e20; }
+
+/* ---- UX upgrade (Dec 2026): accessibility and trust ---- */
+
+/* One primary colour across the app. The darker blue passes WCAG AA
+   contrast with white text (the old #337eff did not). */
+.send-button { background-color: #1f5fe1; min-height: 44px; }
+.send-button:hover { background-color: #1849b5; }
+.send-button.secondary { background-color: #fff; color: #1f5fe1; border: 1px solid #1f5fe1; }
+
+/* Bigger tap targets (about 44 px) for My medicines. */
+.mymeds .chip { min-height: 40px; padding: 8px 14px; font-size: 0.95rem; }
+.mymeds .seg { min-height: 44px; white-space: nowrap; font-size: 0.9rem; }
+/* The selected orange is darkened so white text stays readable. */
+.mymeds .chip.active, .mymeds .seg.active { background: #b35500; border-color: #b35500; color: #fff; }
+.mymeds .linkish { min-height: 32px; }
+.mymeds-note .linkish { margin-left: 6px; font-weight: 600; }
+
+/* Calendar: symbols as well as colours. */
+.cal-d { flex-direction: column; line-height: 1.05; }
+.cal-mark { font-size: 0.7em; font-weight: 700; }
+.cal-d.sw { width: 18px; height: 18px; font-size: 0.7rem; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Text size button in the header. */
+.text-size-btn { min-width: 44px; min-height: 44px; border: 1px solid #ccc; border-radius: 8px; background: #fff; color: #222; font-weight: 700; cursor: pointer; }
+
+/* "Checked by an NZ pharmacist" badge at the top of an answer. */
+.trust-badge { display: inline-block; background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; border-radius: 999px; padding: 3px 10px; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; }
+.trust-badge-src { font-weight: 400; }
+
+/* Read aloud. */
+.read-aloud { margin-top: 8px; min-height: 40px; border: 1px solid #ccc; border-radius: 999px; background: #fff; color: #222; padding: 6px 14px; cursor: pointer; }
+
+/* Question starters under an empty chat box. */
+.suggest-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.suggest-label { font-size: 0.85rem; color: #555; width: 100%; }
