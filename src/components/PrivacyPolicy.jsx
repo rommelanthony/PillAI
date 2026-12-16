@@ -93,6 +93,8 @@ const T = {
       "Ngā kaute ahunga, XP me ngā tohu.",
       "He kī Cheer Squad matapōkere mō tēnei pūrere (he kape kua whakapōrearea anake kei tō mātou tūmau).",
       "Ngā taipitopito ka whakaūngia e koe mai i tētahi tohu toa rongoā kua matawaitia (te rongoā, ngā tohutohu, te nui, ngā rongoā tāpiri, te rā). Ka pānuitia te tohu ki tō waea; kāore rawa te whakaahua e tukuna atu, ā, ka mukua ina oti te pānui.",
+      "Ngā kāri pukapuka mō ō rongoā (horopeta i hapa, ngā meka matua, ngā huringa waitohu). Ka tikiake te taupānga i te rārangi kotahi mō ia kaiwhakamahi, ā, ka kōwhiria ō rongoā ki tēnei pūrere, nō reira kāore rawa a Pill-AI e mōhio ki ō rongoā.",
+      "Aku rongoā: ngā tāngata e tiakina ana e koe, ō rātou rongoā, horopeta, rātaka, pātai me te toa rongoā. Me te rahi o te tuhi me tō reo hoki.",
     ],
     noteLocal:
       "Ka rokirokia mā te localStorage o tō pūtirotiro, i tēnei pūrere anake.",
@@ -144,6 +146,8 @@ const T = {
       "Faitauga o le alualu i luma, XP ma fa‘ailoga.",
       "O se ki fa‘afuase‘i a le Cheer Squad mo lenei masini (e na‘o se kopi ua fa‘afenumiina e teu e la matou ‘au‘aunaga).",
       "Fa‘amatalaga e te fa‘amaonia mai se pepa a le fale talavai na sikenaina (vaila‘au, fa‘atonuga, aofa‘i, toe fa‘atumu, aso). E faitau le pepa i lau telefoni; e lē lafoina lava le ata, ma e tapeina pe a uma ona faitau.",
+      "Kāti pepa mo au vaila‘au (inu na galo, mea taua, suiga o ituaiga). E la‘u mai e le app le lisi e tasi mo tagata uma ma filifili au vaila‘au i lenei masini, o lea e lē ta‘ua ai lava ia Pill-AI ou vaila‘au.",
+      "O‘u vaila‘au: tagata e te tausia, o latou vaila‘au, inuga, api talaaga, fesili ma le fale talavai. Fa‘apea fo‘i le lapo‘a o mata‘itusi ma lau gagana.",
     ],
     noteLocal:
       "E teu i le localStorage a le browser i lenei masini na o ia.",
@@ -195,6 +199,8 @@ const T = {
       "进度计数、XP 和徽章。",
       "本设备的一个随机加油小队密钥（服务器只保存其不可还原的处理后副本）。",
       "你从扫描的药房标签中确认的信息（药品、用法、数量、续配次数、日期）。标签在你的手机上读取；照片绝不会上传，读取后即删除。",
+      "你药品的说明书卡片（漏服、要点、品牌变更）。应用为所有用户下载同一份清单，并在本设备上挑出你的药品，所以 Pill-AI 永远不会知道你用哪些药。",
+      "我的药品：你照顾的人、他们的药品、服药记录、日记、问题和药房联系方式。还有你的字号和语言。",
     ],
     noteLocal: "仅存储在此设备的浏览器 localStorage 中。",
     hNotifications: "通知与权限",
