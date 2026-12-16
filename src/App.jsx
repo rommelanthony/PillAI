@@ -10,7 +10,7 @@ import { LearnCard } from './LearnCard.jsx';
 import { NUDGE_MS, buildNudgeTitle, buildNudgeBody } from './notifications/nudgeCopy';
 import {
   scheduleReminder, cancelReminder, cancelRemindersByPrefix, syncReminders,
-  ensureReminderPermission, isNativeApp, onReminderTap,
+  ensureReminderPermission, isNativeApp, onReminderTap, registerReminderActions,
 } from './notifications/api';
 import CheerTab from './cheer/CheerTab.jsx';
 import { notifySquad } from './cheer/api.js';
@@ -18,13 +18,16 @@ import HowToPillAI from './components/HowToPillAI.jsx';
 import PrivacyPolicy from './components/PrivacyPolicy.jsx';
 import FAQ from './components/FAQ.jsx';
 import InstallAppButton from './InstallAppButton';
+import TextSizeButton from './ui/TextSizeButton';
+import Welcome from './ui/Welcome';
+import { needsWelcome } from './ui/firstRun';
 import IosInstallHint from './IosInstallHint';
 import { recordDoseTaken, dayKey } from './gamification/actions';
 import { apiUrl } from './apiBase';
 import { addMyMed } from './myMeds';
 import MyMedsPanel from './health/MyMedsPanel.jsx';
 import { logDoseByName } from './health/store';
-import { syncHealthReminders } from './health/reminders';
+import { syncHealthReminders, handleDoseAction, DOSE_ACTIONS } from './health/reminders';
 
 
 
@@ -44,6 +47,16 @@ const getTakenSet = () => new Set(JSON.parse(localStorage.getItem('takenTimestam
 let overdueCheckInFlight = false;
 
 // 💊 TrackCard Component
+
+// Question starters shown under an empty chat box. The label is in the
+// user's language; the text typed in is English because answers are matched
+// in English. The user finishes the sentence with their medicine's name.
+const SUGGESTED_STARTS = [
+  ['missed_dose', 'I missed a dose of '],
+  ['side_effects', 'What are the side effects of '],
+  ['dose', 'How do I take '],
+  ['alcohol', 'Can I drink alcohol with '],
+];
 
 function App() {
   const [loading, setLoading] = useState(false);
@@ -86,6 +99,7 @@ function App() {
     // 🔔 In‑app toast state
     const [toast, setToast] = useState(null);           // { title, body } or null
     const [toastVisible, setToastVisible] = useState(false);
+    const [showWelcome, setShowWelcome] = useState(() => needsWelcome());
     const [openModal, setOpenModal] = useState(null); // 'instructions' | 'privacy' | 'faq' | null
 
 
@@ -833,7 +847,14 @@ useEffect(() => {
     useEffect(() => {
         // Also reschedules My medicines dose times and repeat nudges, then syncs.
         syncHealthReminders();
-        const offTap = onReminderTap(() => goToTab('track'));
+        registerReminderActions(DOSE_ACTIONS);
+        const offTap = onReminderTap(async (tag, actionId) => {
+            if ((actionId === 'taken' || actionId === 'snooze') && await handleDoseAction(tag, actionId)) {
+                showToast(actionId === 'taken' ? '✅ Dose logged' : '⏰ Snoozed', actionId === 'taken' ? 'Ticked off in My medicines.' : 'We’ll remind you again in 10 minutes.');
+                return;
+            }
+            goToTab('track');
+        });
         const onFire = (e) => {
             if (document.visibilityState === 'visible') showToast(e.detail?.title || 'Reminder', e.detail?.body || '');
         };
@@ -1034,11 +1055,20 @@ const nextDoseMs = nextDoseTime
       </select>
     </div>
 
+    <TextSizeButton />
+
     {/* 👉 Install entry point in the header */}
     <InstallAppButton />
   </div>
 </header>
 <IosInstallHint />
+{showWelcome && (
+  <Welcome
+    language={language}
+    setLanguage={setLanguage}
+    onDone={(where) => { setShowWelcome(false); goToTab(where); }}
+  />
+)}
 
         {/* 🔔 In‑app toast (appears when the page is visible) */}
         {toast && (
@@ -1114,6 +1144,26 @@ const nextDoseMs = nextDoseTime
 
 {language !== 'English' && (
   <p className="ask-language-hint" lang={LANG_TAG[language]}>{chatStrings(language)('askInEnglishHint')}</p>
+)}
+
+{!reply && !loading && !question.trim() && (
+  <div className="suggest-chips" role="group" aria-label={chatStrings(language)('suggestLabel')}>
+    <span className="suggest-label">{chatStrings(language)('suggestLabel')}:</span>
+    {SUGGESTED_STARTS.map(([intent, stem]) => (
+      <button
+        key={intent}
+        type="button"
+        className="reply-option"
+        onClick={() => {
+          setQuestion(stem);
+          requestAnimationFrame(() => {
+            const el = questionRef.current;
+            if (el) { el.focus(); el.setSelectionRange(stem.length, stem.length); autosizeTextarea(el); }
+          });
+        }}
+      >{chatStrings(language).intent(intent)}</button>
+    ))}
+  </div>
 )}
 
 <button className="send-button" type="submit" disabled={loading}>

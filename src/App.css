@@ -1211,3 +1211,97 @@ textarea.answer-box {
 .report-actions { display: flex; gap: 8px; }
 .report-cancel { background: none; border: 1px solid #ccc; }
 .report-sent { color: #1b5e20; }
+
+/* ---- UX upgrade (Dec 2026): accessibility and trust ---- */
+
+/* One primary colour across the app. The darker blue passes WCAG AA
+   contrast with white text (the old #337eff did not). */
+.send-button { background-color: #1f5fe1; min-height: 44px; }
+.send-button:hover { background-color: #1849b5; }
+.send-button.secondary { background-color: #fff; color: #1f5fe1; border: 1px solid #1f5fe1; }
+
+/* Bigger tap targets (about 44 px) for My medicines. */
+.mymeds .chip { min-height: 40px; padding: 8px 14px; font-size: 0.95rem; }
+.mymeds .seg { min-height: 44px; white-space: nowrap; font-size: 0.9rem; }
+/* The selected orange is darkened so white text stays readable. */
+.mymeds .chip.active, .mymeds .seg.active { background: #b35500; border-color: #b35500; color: #fff; }
+.mymeds .linkish { min-height: 32px; }
+.mymeds-note .linkish { margin-left: 6px; font-weight: 600; }
+
+/* Calendar: symbols as well as colours. */
+.cal-d { flex-direction: column; line-height: 1.05; }
+.cal-mark { font-size: 0.7em; font-weight: 700; }
+.cal-d.sw { width: 18px; height: 18px; font-size: 0.7rem; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Text size button in the header. */
+.text-size-btn { min-width: 44px; min-height: 44px; border: 1px solid #ccc; border-radius: 8px; background: #fff; color: #222; font-weight: 700; cursor: pointer; }
+
+/* "Checked by an NZ pharmacist" badge at the top of an answer. */
+.trust-badge { display: inline-block; background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; border-radius: 999px; padding: 3px 10px; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; }
+.trust-badge-src { font-weight: 400; }
+
+/* Read aloud. */
+.read-aloud { margin-top: 8px; min-height: 40px; border: 1px solid #ccc; border-radius: 999px; background: #fff; color: #222; padding: 6px 14px; cursor: pointer; }
+
+/* Question starters under an empty chat box. */
+.suggest-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.suggest-label { font-size: 0.85rem; color: #555; width: 100%; }
+
+/* Backup, share and delete. */
+.backup-box { border: 1px solid #e3e3e3; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.backup-box h4 { margin: 0 0 4px; }
+.backup-box.danger { border-color: #f3b4b4; }
+.send-button.danger { background-color: #b71c1c; }
+.danger-text { color: #b71c1c; }
+
+/* Today view. */
+.today-head { font-weight: 600; margin: 6px 0; }
+.today-list { list-style: none; padding: 0; margin: 0 0 8px; }
+.today-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; flex-wrap: wrap; }
+.today-time { width: 3.2em; font-variant-numeric: tabular-nums; font-weight: 600; }
+.today-med { flex: 1; min-width: 8em; }
+.today-status { font-size: 0.85rem; padding: 2px 8px; border-radius: 999px; background: #f3f3f3; color: #444; }
+.today-status.taken { background: #e8f5e9; color: #1b5e20; }
+.today-status.due { background: #e3ecff; color: #153e9c; }
+.today-status.overdue { background: #ffebee; color: #8e0000; font-weight: 600; }
+.today-row.taken .today-med { color: #777; }
+.day-toggles { display: flex; flex-wrap: wrap; gap: 4px; }
+.day-toggles .chip { min-width: 44px; }
+
+/* Visit summary card. */
+.visit-card { border: 1px solid #e3e3e3; border-radius: 10px; padding: 12px 14px; background: #fff; margin: 8px 0; }
+.visit-card h4 { margin: 0; }
+.visit-card h5 { margin: 12px 0 4px; font-size: 0.95rem; color: #153e9c; }
+.visit-card ul { margin: 0; padding-left: 1.2em; }
+.visit-card li { margin: 2px 0; }
+.refill-actions a.chip { text-decoration: none; display: inline-flex; align-items: center; }
+@media print {
+  body.print-visit * { visibility: hidden; }
+  body.print-visit .visit-card, body.print-visit .visit-card * { visibility: visible; }
+  body.print-visit .visit-card { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+}
+
+/* First-run welcome. */
+.welcome { background: #fff; color: #222; border-radius: 14px; padding: 22px 20px 14px; max-width: 420px; width: calc(100% - 32px); text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.25); max-height: 90vh; overflow-y: auto; }
+.welcome-icon { font-size: 2.6rem; }
+.welcome h2 { font-size: 1.2rem; margin: 8px 0; }
+.welcome p { line-height: 1.5; }
+.welcome-actions { display: flex; gap: 12px; justify-content: center; align-items: center; margin-top: 12px; }
+.welcome-actions.column { flex-direction: column; align-items: stretch; }
+.welcome-actions.column .send-button { margin-top: 0; }
+.welcome-langs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.welcome-langs .chip { min-height: 48px; border: 1px solid #ccc; border-radius: 10px; background: #fff; color: #222; cursor: pointer; }
+.welcome-langs .chip.active { background: #b35500; border-color: #b35500; color: #fff; }
+.welcome .linkish { background: none; border: 0; color: #555; text-decoration: underline; cursor: pointer; min-height: 44px; }
+.welcome-dots { display: flex; gap: 6px; justify-content: center; margin-top: 14px; }
+.welcome-dots span { width: 8px; height: 8px; border-radius: 50%; background: #ddd; }
+.welcome-dots span.on { background: #1f5fe1; }
+.refill-actions { flex-wrap: wrap; }
+.refill-banner > span:first-child { flex: 1 1 100%; }
+.mymeds { min-width: 0; max-width: 100%; }
+.mymeds .seg { min-width: 0; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.2; }
+.mymeds .seg .seg-icon { font-size: 1.1rem; }
+.today-row { display: grid; grid-template-columns: 3.4em 1fr auto; align-items: center; column-gap: 8px; row-gap: 6px; }
+.today-med { min-width: 0; display: flex; flex-direction: column; }
+.today-row .chip { grid-column: 2 / 4; justify-self: start; }
+.mymeds .seg { font-size: 0.78rem; }

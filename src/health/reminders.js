@@ -8,10 +8,12 @@
 //
 // Reminder text never names the medicine: it can show on a locked screen.
 
-import { replaceReminders, syncReminders } from '../notifications/api';
-import { load, refillStatus } from './store';
+import { replaceReminders, syncReminders, scheduleReminder } from '../notifications/api';
+import { load, refillStatus, dueOn, logDose } from './store';
 
 const DAYS_AHEAD = 7;
+export const DOSE_ACTIONS = 'PILLAI_DOSE'; // notification buttons: Taken, Snooze 10 min
+const SNOOZE_MIN = 10;
 
 /** Pure: the reminders wanted now for this state. Exported for tests. */
 export function plannedReminders(state, now = new Date()) {
@@ -28,13 +30,14 @@ export function plannedReminders(state, now = new Date()) {
         const at = new Date(now);
         at.setDate(at.getDate() + d);
         at.setHours(h, m, 0, 0);
-        if (at <= now) continue;
+        if (at <= now || !dueOn(med, at)) continue;
         const iso = at.toISOString();
         doses.push({
           tag: `hmed:${med.id}:${iso}`,
           title: `🕒 Medicine time${who}`,
           body: 'Open Pill-AI to see which medicine, and tick it off when taken.',
           sendAt: iso,
+          action: DOSE_ACTIONS,
         });
       }
     }
@@ -62,4 +65,39 @@ export async function syncHealthReminders() {
   } catch (e) {
     console.warn('[health] could not sync reminders', e);
   }
+}
+
+/**
+ * A button on a dose reminder was pressed (installed app). "taken" logs the
+ * dose for that medicine; "snooze" reminds again in 10 minutes with the same
+ * private text. Returns true when handled.
+ */
+export async function handleDoseAction(tag, actionId, now = new Date()) {
+  const base = String(tag || '').replace(/^snooze:/, '');
+  if (!base.startsWith('hmed:')) return false;
+  const medId = base.split(':')[1];
+  if (actionId === 'taken') {
+    const s = load();
+    if (!s.meds.some((m) => m.id === medId)) return false;
+    logDose(medId, now);
+    window.dispatchEvent(new CustomEvent('pillai:health'));
+    await syncHealthReminders();
+    return true;
+  }
+  if (actionId === 'snooze') {
+    const at = new Date(now.getTime() + SNOOZE_MIN * 60_000);
+    const s = load();
+    const med = s.meds.find((m) => m.id === medId);
+    const person = med && s.people.find((p) => p.id === med.personId);
+    await scheduleReminder({
+      tag: `snooze:${base}`,
+      title: `🕒 Medicine time${person && !person.self ? ` for ${person.name}` : ''}`,
+      body: 'Open Pill-AI to see which medicine, and tick it off when taken.',
+      sendAt: at.toISOString(),
+      action: DOSE_ACTIONS,
+    });
+    await syncReminders();
+    return true;
+  }
+  return false;
 }

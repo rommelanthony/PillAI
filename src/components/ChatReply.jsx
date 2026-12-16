@@ -1,6 +1,7 @@
 // Renders one reply from /api/ask. The text is a reviewed answer or a fixed
 // template, shown as plain text (never as HTML). Buttons let the user answer
 // the bot's question (which form, which medicine, which topic) without typing.
+import { useEffect, useState } from 'react';
 import ReportProblem from './ReportProblem.jsx';
 
 import { chatStrings } from '../i18n/chat.js';
@@ -48,6 +49,34 @@ function SafetyLine({ s, k, className }) {
   );
 }
 
+// Read the English answer aloud with the phone's own voice (nothing is sent
+// anywhere). Answers are English, so an English voice reads them.
+function ReadAloud({ text, s }) {
+  const [speaking, setSpeaking] = useState(false);
+  const can = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  useEffect(() => () => { if (can) window.speechSynthesis.cancel(); }, [can, text]);
+  if (!can || !text) return null;
+  const toggle = () => {
+    const synth = window.speechSynthesis;
+    if (speaking) { synth.cancel(); setSpeaking(false); return; }
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-NZ';
+    const voices = synth.getVoices?.() || [];
+    u.voice = voices.find((v) => v.lang?.toLowerCase() === 'en-nz') || voices.find((v) => v.lang?.toLowerCase().startsWith('en')) || null;
+    u.rate = 0.95;
+    u.onend = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    synth.speak(u);
+  };
+  return (
+    <button type="button" className="read-aloud" onClick={toggle} aria-pressed={speaking}>
+      {speaking ? `⏹ ${s('stopReading')}` : `🔊 ${s('readAloud')}`}
+    </button>
+  );
+}
+
 export default function ChatReply({ reply, onOption, disabled, language = 'English' }) {
   if (!reply) return null;
   const s = chatStrings(language);
@@ -83,11 +112,20 @@ export default function ChatReply({ reply, onOption, disabled, language = 'Engli
         <div className="answer-language-note" role="note">{s('englishOnlyNote')}</div>
       )}
 
+      {route === 'answer' && source?.reviewed_at && !draft && (
+        <div className="trust-badge">
+          <span aria-hidden="true">✓</span> {s('checkedBadge')}
+          {source.kind !== 'data_sheet' && <span className="trust-badge-src"> · {s('leaflet')}</span>}
+        </div>
+      )}
+
       <div className="answer-text" lang="en" style={{ whiteSpace: 'pre-wrap' }}>
         {body.split('\n').map((line, i) => (
           <div key={i}>{line ? withPhoneLinks(line, i) : ' '}</div>
         ))}
       </div>
+
+      {(route === 'answer' || route === 'brand_switch') && <ReadAloud text={body} s={s} />}
 
       {options.length > 0 && (
         <div className="reply-options" role="group" aria-label={s('chooseOne')}>
