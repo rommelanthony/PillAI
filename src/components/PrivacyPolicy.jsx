@@ -35,6 +35,7 @@ const T = {
       "Dose schedule and which doses you marked as taken.",
       "Progress counters, XP and badges.",
       "A random Cheer Squad key for this device (the server keeps only a scrambled copy).",
+      "Details you confirm from a scanned pharmacy label (medicine, directions, quantity, repeats, date). The label is read on your phone; the photo is never uploaded and is deleted once read.",
       "Leaflet cards for your medicines (missed dose, key facts, brand changes). The app downloads the same list for every user and picks out your medicines on this device, so Pill-AI is never told which medicines you take.",
       "My medicines: the people you look after, their medicines, doses, diary, questions and pharmacy contact. Also your text size and language.",
     ],

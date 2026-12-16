@@ -25,6 +25,7 @@ import IosInstallHint from './IosInstallHint';
 import { recordDoseTaken, dayKey } from './gamification/actions';
 import { apiUrl } from './apiBase';
 import { addMyMed } from './myMeds';
+import ScanLabel from './scan/ScanLabel.jsx';
 import MyMedsPanel from './health/MyMedsPanel.jsx';
 import { logDoseByName } from './health/store';
 import { syncHealthReminders, handleDoseAction, DOSE_ACTIONS } from './health/reminders';
@@ -1193,6 +1194,20 @@ const nextDoseMs = nextDoseTime
                 {showReminderForm && (
                     <div className="reminder-form">
                         <h3>⏰ Set a Medication Reminder</h3>
+
+                        <ScanLabel onConfirm={(label) => {
+                            // Fill the form from the checked label. Reminder times
+                            // still come from the user.
+                            setReminderDrug(label.medicine);
+                            if (label.timesPerDay >= 1 && label.timesPerDay <= 4 && Number.isInteger(label.timesPerDay)) {
+                                setTimesPerDay(label.timesPerDay);
+                                setDailyTimes(Array(label.timesPerDay).fill(''));
+                            }
+                            if (label.daysOfSupply != null) {
+                                if (label.daysOfSupply > 20 || (label.repeats ?? 0) > 0) setIsLongTerm(true);
+                                else if (label.daysOfSupply >= 1) { setIsLongTerm(false); setDurationDays(label.daysOfSupply); }
+                            }
+                        }} />
 
                         <div className="form-group">
                             <label>💊 Medicine Name:</label>
