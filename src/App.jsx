@@ -73,6 +73,8 @@ function App() {
       const next = CHAT_LANGS.includes(lang) ? lang : 'English';
       setLanguageState(next);
       try { localStorage.setItem('pillai.language', next); } catch { /* private mode */ }
+      // Translated screens outside the chat (src/i18n/useUiLanguage.js) follow along.
+      try { window.dispatchEvent(new Event('pillai:language')); } catch { /* no DOM */ }
     };
     const [question, setQuestion] = useState('');
     const [reply, setReply] = useState(null);         // last /api/ask reply

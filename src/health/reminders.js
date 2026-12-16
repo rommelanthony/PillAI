@@ -10,20 +10,23 @@
 
 import { replaceReminders, syncReminders, scheduleReminder } from '../notifications/api';
 import { load, refillStatus, dueOn, logDose } from './store';
+import { healthStrings } from '../i18n/health.js';
+import { currentLanguage } from '../i18n/lang.js';
 
 const DAYS_AHEAD = 7;
 export const DOSE_ACTIONS = 'PILLAI_DOSE'; // notification buttons: Taken, Snooze 10 min
 const SNOOZE_MIN = 10;
 
 /** Pure: the reminders wanted now for this state. Exported for tests. */
-export function plannedReminders(state, now = new Date()) {
+export function plannedReminders(state, now = new Date(), language = currentLanguage()) {
+  const tr = healthStrings(language);
   const doses = [];
   const refills = [];
   const nameOf = (id) => state.people.find((p) => p.id === id);
   for (const med of state.meds) {
     const person = nameOf(med.personId);
     if (!person) continue;
-    const who = person.self ? '' : ` for ${person.name}`;
+    const who = person.self ? null : person.name;
     for (let d = 0; d < DAYS_AHEAD; d++) {
       for (const t of med.times || []) {
         const [h, m] = t.split(':').map(Number);
@@ -34,8 +37,8 @@ export function plannedReminders(state, now = new Date()) {
         const iso = at.toISOString();
         doses.push({
           tag: `hmed:${med.id}:${iso}`,
-          title: `🕒 Medicine time${who}`,
-          body: 'Open Pill-AI to see which medicine, and tick it off when taken.',
+          title: `🕒 ${tr('doseTitle', who)}`,
+          body: tr('doseBody'),
           sendAt: iso,
           action: DOSE_ACTIONS,
         });
@@ -46,8 +49,8 @@ export function plannedReminders(state, now = new Date()) {
       const iso = r.nudgeAt.toISOString();
       refills.push({
         tag: `refill:${med.id}:${iso}`,
-        title: `💊 Time to order a repeat${who}`,
-        body: `A medicine has about ${med.lowDays} days left. Open Pill-AI to see which one.`,
+        title: `💊 ${tr('refillTitle', who)}`,
+        body: tr('refillBody', med.lowDays),
         sendAt: iso,
       });
     }
@@ -91,8 +94,8 @@ export async function handleDoseAction(tag, actionId, now = new Date()) {
     const person = med && s.people.find((p) => p.id === med.personId);
     await scheduleReminder({
       tag: `snooze:${base}`,
-      title: `🕒 Medicine time${person && !person.self ? ` for ${person.name}` : ''}`,
-      body: 'Open Pill-AI to see which medicine, and tick it off when taken.',
+      title: `🕒 ${healthStrings(currentLanguage())('doseTitle', person && !person.self ? person.name : null)}`,
+      body: healthStrings(currentLanguage())('doseBody'),
       sendAt: at.toISOString(),
       action: DOSE_ACTIONS,
     });

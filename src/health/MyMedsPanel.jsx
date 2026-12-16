@@ -13,18 +13,23 @@ import { WelcomeCard, MissedDoseSheet, BrandNote } from './MedInfoCards';
 import { shareText } from '../ui/share';
 import BackupView from './BackupView';
 import { isNativeApp } from '../notifications/api';
+import { healthStrings } from '../i18n/health.js';
+import { useUiLanguage } from '../i18n/useUiLanguage.js';
+import { Both } from '../i18n/Both.jsx';
 
 const VIEWS = [
-  ['today', '☀️ Today'],
-  ['meds', '💊 Meds'],
-  ['calendar', '🔥 Streaks'],
-  ['diary', '📝 Diary'],
-  ['summary', '🩺 Visit'],
+  ['today', '☀️'],
+  ['meds', '💊'],
+  ['calendar', '🔥'],
+  ['diary', '📝'],
+  ['summary', '🩺'],
 ];
 
 const emptyForm = { name: '', dosesPerDay: 1, unitsPerDose: 1, times: [''], days: null, supply: '', repeatsLeft: '', lowDays: H.DEFAULT_LOW_DAYS };
 
 export default function MyMedsPanel() {
+  const lang = useUiLanguage();
+  const t = healthStrings(lang);
   const [state, setState] = useState(() => H.importLabelSupply());
   // Today is the home view once there is something to take; Meds before that.
   const [view, setView] = useState(() => (state.meds.some((m) => m.personId === state.activePersonId) ? 'today' : 'meds'));
@@ -80,16 +85,19 @@ export default function MyMedsPanel() {
     noteTimer.current = setTimeout(() => setNote(null), action ? 6000 : 3500);
   }, []);
 
+  // Reminder text follows the chosen language.
+  useEffect(() => { syncHealthReminders(); }, [lang]);
+
   const lowMeds = useMemo(
     () => meds.map((m) => ({ m, r: H.refillStatus(m, state.doses, now) })).filter(({ r }) => r.tracked && r.low),
     [meds, state.doses, now],
   );
 
   return (
-    <div className="mymeds">
+    <div className="mymeds" lang={t.tag}>
       <div className="mymeds-head">
-        <h3>👪 My medicines</h3>
-        <div className="mymeds-people" role="tablist" aria-label="Whose medicines">
+        <h3>👪 {t('title')}</h3>
+        <div className="mymeds-people" role="tablist" aria-label={t('whoseMeds')}>
           {state.people.map((p) => (
             <button
               key={p.id}
@@ -100,25 +108,25 @@ export default function MyMedsPanel() {
             >{p.name}</button>
           ))}
           {newPerson === null ? (
-            <button className="chip add" onClick={() => setNewPerson('')} title="Look after someone else's medicines">＋ Person</button>
+            <button className="chip add" onClick={() => setNewPerson('')} title={t('addPersonTitle')}>＋ {t('addPerson')}</button>
           ) : (
             <form className="inline-form" onSubmit={(e) => { e.preventDefault(); commit(H.addPerson(newPerson)); setNewPerson(null); }}>
-              <input autoFocus placeholder="Name, e.g. Mum" value={newPerson} maxLength={40} onChange={(e) => setNewPerson(e.target.value)} />
-              <button className="chip" type="submit">Add</button>
-              <button className="chip" type="button" onClick={() => setNewPerson(null)}>✕</button>
+              <input autoFocus placeholder={t('personPlaceholder')} value={newPerson} maxLength={40} onChange={(e) => setNewPerson(e.target.value)} />
+              <button className="chip" type="submit">{t('add')}</button>
+              <button className="chip" type="button" aria-label={t('close')} onClick={() => setNewPerson(null)}>✕</button>
             </form>
           )}
         </div>
         {!person.self && (
           <p className="mymeds-small">
-            Looking after <strong>{person.name}</strong>.{' '}
+            {t('lookingAfter')} <strong>{person.name}</strong>.{' '}
             <button className="linkish" onClick={() => {
-              const n = window.prompt('New name', person.name);
+              const n = window.prompt(t('newNamePrompt'), person.name);
               if (n) commit(H.renamePerson(person.id, n));
-            }}>Rename</button>{' · '}
+            }}>{t('rename')}</button>{' · '}
             <button className="linkish danger" onClick={() => {
-              if (window.confirm(`Remove ${person.name} and all their medicines, doses and diary from this phone?`)) commit(H.removePerson(person.id), { resync: true });
-            }}>Remove</button>
+              if (window.confirm(t('confirmRemovePerson', person.name))) commit(H.removePerson(person.id), { resync: true });
+            }}>{t('remove')}</button>
           </p>
         )}
       </div>
@@ -126,16 +134,16 @@ export default function MyMedsPanel() {
       {lowMeds.map(({ m, r }) => (
         <div key={m.id} className={`refill-banner${r.ordered ? ' ordered' : ''}`} role="status">
           <span>
-            {r.out ? `⚠️ ${m.name} has run out.` : `💊 About ${r.days} day${r.days === 1 ? '' : 's'} of ${m.name} left.`}{' '}
-            {r.ordered ? 'Repeat ordered.' : (m.repeatsLeft === 0 ? 'No repeats left: ask your doctor for a new prescription.' : 'Order your repeat.')}
+            {r.out ? `⚠️ ${t('refillOut', m.name)}` : `💊 ${t('refillDaysLeft', r.days, m.name)}`}{' '}
+            {r.ordered ? t('repeatOrdered') : (m.repeatsLeft === 0 ? <Both parts={t.both('noRepeats')} /> : t('orderRepeat'))}
           </span>
           <span className="refill-actions">
             {!r.ordered && <PharmacyLinks pharmacy={person.pharmacy} />}
-            {!r.ordered && <button className="chip" onClick={() => commit(H.markOrdered(m.id), { resync: true })}>I've ordered it</button>}
+            {!r.ordered && <button className="chip" onClick={() => commit(H.markOrdered(m.id), { resync: true })}>{t('iveOrdered')}</button>}
             <button className="chip" onClick={() => {
-              const n = window.prompt('How many tablets/doses in the new pack?', String(m.supply || 30));
-              if (n && Number(n) > 0) { commit(H.addSupply(m.id, Number(n)), { resync: true }); flash('Supply updated'); }
-            }}>Picked up</button>
+              const n = window.prompt(t('newPackPrompt'), String(m.supply || 30));
+              if (n && Number(n) > 0) { commit(H.addSupply(m.id, Number(n)), { resync: true }); flash(t('supplyUpdated')); }
+            }}>{t('pickedUp')}</button>
           </span>
         </div>
       ))}
@@ -144,7 +152,7 @@ export default function MyMedsPanel() {
         {VIEWS.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'seg active' : 'seg'} onClick={() => setView(k)}>
             <span className="seg-icon" aria-hidden="true">{label.split(' ')[0]}</span>
-            <span>{label.split(' ').slice(1).join(' ')}</span>
+            <span>{k === 'today' ? t('today') : t('views')[k]}</span>
           </button>
         ))}
       </div>
@@ -173,14 +181,15 @@ export default function MyMedsPanel() {
       {view === 'backup' && <BackupView state={state} person={person} commit={commit} flash={flash} onClose={() => setView('meds')} />}
 
       <p className="mymeds-small muted">
-        🔒 Kept on this phone only. Nothing here is sent to Pill-AI.{' '}
-        {view !== 'backup' && <button className="linkish" onClick={() => setView('backup')}>Back up, share with a carer, or delete</button>}
+        🔒 {t('localOnly')}{' '}
+        {view !== 'backup' && <button className="linkish" onClick={() => setView('backup')}>{t('backupLink')}</button>}
       </p>
     </div>
   );
 }
 
 function MedsView({ state, meds, now, person, form, setForm, commit, flash, medInfo, infoLoading }) {
+  const t = healthStrings(useUiLanguage());
   const [sheet, setSheet] = useState(null); // null | { kind: 'welcome' | 'missed', medId }
   const infoOf = (m) => infoFor(medInfo, m.name) || (infoLoading ? { status: 'loading' } : null);
 
@@ -204,7 +213,7 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash, medI
     if (person.self) addMyMed(form.name); // the Learn quiz asks about the patient's own medicines
     commit(next, { resync: true });
     setForm(null);
-    flash(form.id ? 'Saved' : `${form.name} added`);
+    flash(form.id ? t('saved') : t('medAdded', form.name));
     // A new medicine: show its welcome card (key facts from the leaflet).
     if (isNew) {
       const added = next.meds.find((m) => m.personId === person.id && m.name.toLowerCase() === String(form.name).trim().toLowerCase());
@@ -217,21 +226,21 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash, medI
     return (
       <form className="mymeds-form" onSubmit={saveForm}>
         <div className="form-group">
-          <label>💊 Medicine</label>
-          <input required maxLength={80} placeholder="e.g. Metformin" value={form.name} onChange={set('name')} />
+          <label>💊 {t('medicine')}</label>
+          <input required maxLength={80} placeholder={t('medPlaceholder')} value={form.name} onChange={set('name')} />
         </div>
         <div className="form-row">
           <div className="form-group">
-            <label>Tablets/doses each time</label>
-            <input type="number" min="0.25" max="20" step="0.25" placeholder="e.g. 1 or 0.5" value={form.unitsPerDose ?? ''} onChange={set('unitsPerDose')} />
+            <label>{t('unitsEachTime')}</label>
+            <input type="number" min="0.25" max="20" step="0.25" placeholder={t('unitsPlaceholder')} value={form.unitsPerDose ?? ''} onChange={set('unitsPerDose')} />
           </div>
           <div className="form-group">
-            <label>Times a day</label>
+            <label>{t('timesADay')}</label>
             <select value={form.times.length} onChange={(e) => {
               const n = Number(e.target.value);
               setForm({ ...form, dosesPerDay: n, times: Array.from({ length: n }, (_, i) => form.times[i] || '') });
             }}>
-              <option value={0}>As needed</option>
+              <option value={0}>{t('asNeeded')}</option>
               {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
@@ -250,8 +259,8 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash, medI
         )}
         {form.times.length > 0 && (
           <div className="form-group">
-            <label>Which days</label>
-            <div className="day-toggles" role="group" aria-label="Which days">
+            <label>{t('whichDays')}</label>
+            <div className="day-toggles" role="group" aria-label={t('whichDays')}>
               {[1, 2, 3, 4, 5, 6, 0].map((d) => {
                 const on = !form.days || form.days.includes(d);
                 return (
@@ -262,31 +271,31 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash, medI
                       const next = on ? cur.filter((x) => x !== d) : [...cur, d];
                       setForm({ ...form, days: next.length === 7 ? null : next });
                     }}
-                  >{H.DAY_NAMES[d]}</button>
+                  >{t('dayNames')[d]}</button>
                 );
               })}
             </div>
-            <span className="mymeds-small muted">{!form.days ? 'Every day' : form.days.length ? 'Only on the days picked' : 'Pick at least one day'}</span>
+            <span className="mymeds-small muted">{!form.days ? t('everyDay') : form.days.length ? t('onlyDaysPicked') : t('pickOneDay')}</span>
           </div>
         )}
         <div className="form-row">
           <div className="form-group">
-            <label>Tablets/doses left now</label>
-            <input type="number" min="0" max="10000" placeholder="Skip to not track" value={form.supply ?? ''} onChange={set('supply')} />
+            <label>{t('unitsLeft')}</label>
+            <input type="number" min="0" max="10000" placeholder={t('skipToNotTrack')} value={form.supply ?? ''} onChange={set('supply')} />
           </div>
           <div className="form-group">
-            <label>Repeats left</label>
-            <input type="number" min="0" max="20" placeholder="Optional" value={form.repeatsLeft ?? ''} onChange={set('repeatsLeft')} />
+            <label>{t('repeatsLeft')}</label>
+            <input type="number" min="0" max="20" placeholder={t('optional')} value={form.repeatsLeft ?? ''} onChange={set('repeatsLeft')} />
           </div>
           <div className="form-group">
-            <label>Remind me at (days left)</label>
+            <label>{t('remindAtDays')}</label>
             <input type="number" min="1" max="30" value={form.lowDays} onChange={set('lowDays')} />
           </div>
         </div>
-        <p className="mymeds-small muted">Times add a reminder{person.self ? '' : ` for ${person.name}`}. The reminder doesn't name the medicine, so it's private on a locked screen.</p>
+        <p className="mymeds-small muted">{t('remindNote', person.self ? null : person.name)}</p>
         <div className="form-actions">
-          <button className="send-button" type="submit">Save</button>
-          <button className="cancel-button small" type="button" onClick={() => setForm(null)}>Cancel</button>
+          <button className="send-button" type="submit">{t('save')}</button>
+          <button className="cancel-button small" type="button" onClick={() => setForm(null)}>{t('cancel')}</button>
         </div>
       </form>
     );
@@ -303,7 +312,7 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash, medI
   return (
     <div>
       {!meds.length && (
-        <p className="mymeds-small">Add {person.self ? 'your' : `${person.name}'s`} medicines to track supply, streaks and side effects.</p>
+        <p className="mymeds-small">{t('emptyMeds', person.self ? null : person.name)}</p>
       )}
       <ul className="med-list">
         {meds.map((m) => {
@@ -315,17 +324,17 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash, medI
               <div className="med-main">
                 <strong>{m.name}</strong>
                 <span className="mymeds-small">
-                  {m.dosesPerDay ? `${today}/${m.dosesPerDay} today` : `${today} today (as needed)`}
+                  {m.dosesPerDay ? t('todayCount', today, m.dosesPerDay) : t('todayAsNeeded', today)}
                   {m.times?.length ? ` · ${m.times.join(', ')}` : ''}
-                  {m.days ? ` · ${m.days.map((d) => H.DAY_NAMES[d]).join(' ')}` : ''}
-                  {r.tracked ? ` · ${r.left} left (~${r.days} day${r.days === 1 ? '' : 's'})` : ''}
-                  {!r.tracked && m.supply != null && !m.unitsPerDose ? ' · add tablets each time (✏️) to count down supply' : ''}
-                  {m.repeatsLeft != null ? ` · ${m.repeatsLeft} repeat${m.repeatsLeft === 1 ? '' : 's'}` : ''}
+                  {m.days ? ` · ${m.days.map((d) => t('dayNames')[d]).join(' ')}` : ''}
+                  {r.tracked ? ` · ${t('leftDays', r.left, r.days)}` : ''}
+                  {!r.tracked && m.supply != null && !m.unitsPerDose ? ` · ${t('addUnitsHint')}` : ''}
+                  {m.repeatsLeft != null ? ` · ${t('repeatsCount', m.repeatsLeft)}` : ''}
                 </span>
                 <span className="medinfo-links">
-                  <button className="linkish" onClick={() => setSheet({ kind: 'missed', medId: m.id })}>Missed a dose?</button>
+                  <button className="linkish" onClick={() => setSheet({ kind: 'missed', medId: m.id })}>{t('missedDoseLink')}</button>
                   {' · '}
-                  <button className="linkish" onClick={() => setSheet({ kind: 'welcome', medId: m.id })}>About this medicine</button>
+                  <button className="linkish" onClick={() => setSheet({ kind: 'welcome', medId: m.id })}>{t('aboutMedLink')}</button>
                 </span>
                 {infoOf(m)?.med?.brand && <BrandNote brand={infoOf(m).med.brand} name={m.name} compact />}
               </div>
@@ -334,25 +343,25 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash, medI
                   className={done ? 'chip done' : 'chip take'}
                   onClick={() => {
                     commit(H.logDose(m.id), { resync: true });
-                    flash(`✅ ${m.name} logged. `, { label: 'Undo', run: () => commit(H.undoDose(m.id), { resync: true }) });
+                    flash(`✅ ${t('medLogged', m.name)}. `, { label: t('undo'), run: () => commit(H.undoDose(m.id), { resync: true }) });
                   }}
-                  title="Log a dose taken now"
-                >{done ? '✅ Done' : '✅ Taken'}</button>
-                {today > 0 && <button className="chip" title="Undo the last dose today" onClick={() => commit(H.undoDose(m.id), { resync: true })}>↩︎</button>}
-                <button className="chip" title="Edit" onClick={() => setForm({
+                  title={t('logTitle')}
+                >{done ? `✅ ${t('done')}` : `✅ ${t('taken')}`}</button>
+                {today > 0 && <button className="chip" title={t('undoTitle')} aria-label={t('undoTitle')} onClick={() => commit(H.undoDose(m.id), { resync: true })}>↩︎</button>}
+                <button className="chip" title={t('edit')} aria-label={t('edit')} onClick={() => setForm({
                   id: m.id, name: m.name, dosesPerDay: m.dosesPerDay, unitsPerDose: m.unitsPerDose,
                   times: m.times?.length ? m.times : Array(m.dosesPerDay > 4 ? 4 : m.dosesPerDay).fill(''),
                   supply: r.left ?? m.supply ?? '', repeatsLeft: m.repeatsLeft ?? '', lowDays: m.lowDays, days: m.days || null,
                 })}>✏️</button>
-                <button className="chip" title="Remove" onClick={() => {
-                  if (window.confirm(`Remove ${m.name} and its dose history?`)) commit(H.removeMed(m.id), { resync: true });
+                <button className="chip" title={t('remove')} aria-label={t('remove')} onClick={() => {
+                  if (window.confirm(t('confirmRemoveMed', m.name))) commit(H.removeMed(m.id), { resync: true });
                 }}>🗑️</button>
               </div>
             </li>
           );
         })}
       </ul>
-      <button className="send-button" onClick={() => setForm({ ...emptyForm })}>➕ Add medicine</button>
+      <button className="send-button" onClick={() => setForm({ ...emptyForm })}>➕ {t('addMedicine')}</button>
       <PharmacyBox person={person} commit={commit} flash={flash} />
     </div>
   );
@@ -360,16 +369,18 @@ function MedsView({ state, meds, now, person, form, setForm, commit, flash, medI
 
 // Order a repeat: call the pharmacy, or open its ordering page / app link.
 function PharmacyLinks({ pharmacy }) {
+  const t = healthStrings(useUiLanguage());
   if (!pharmacy) return null;
   return (
     <>
-      {pharmacy.phone && <a className="chip" href={`tel:${pharmacy.phone.replace(/\s/g, '')}`}>📞 Call {pharmacy.name || 'pharmacy'}</a>}
-      {pharmacy.url && <a className="chip" href={pharmacy.url} target="_blank" rel="noopener noreferrer">🛒 Order online</a>}
+      {pharmacy.phone && <a className="chip" href={`tel:${pharmacy.phone.replace(/\s/g, '')}`}>📞 {t('callPharmacy', pharmacy.name)}</a>}
+      {pharmacy.url && <a className="chip" href={pharmacy.url} target="_blank" rel="noopener noreferrer">🛒 {t('orderOnline')}</a>}
     </>
   );
 }
 
 function PharmacyBox({ person, commit, flash }) {
+  const t = healthStrings(useUiLanguage());
   const [edit, setEdit] = useState(null); // null | { name, phone, url }
   const ph = person.pharmacy;
   if (edit) {
@@ -379,27 +390,27 @@ function PharmacyBox({ person, commit, flash }) {
         e.preventDefault();
         commit(H.setPharmacy(person.id, edit));
         setEdit(null);
-        flash('Pharmacy saved');
+        flash(t('pharmacySaved'));
       }}>
-        <h4>Where {person.self ? 'you order' : `${person.name} orders`} repeats</h4>
-        <div className="form-group"><label>Pharmacy or GP name</label><input maxLength={60} placeholder="e.g. Unichem Remuera" value={edit.name} onChange={set('name')} /></div>
+        <h4>{t('whereOrders', person.self ? null : person.name)}</h4>
+        <div className="form-group"><label>{t('pharmacyName')}</label><input maxLength={60} placeholder={t('pharmacyNamePh')} value={edit.name} onChange={set('name')} /></div>
         <div className="form-row">
-          <div className="form-group"><label>Phone</label><input type="tel" maxLength={20} placeholder="09 123 4567" value={edit.phone} onChange={set('phone')} /></div>
-          <div className="form-group"><label>Ordering link (optional)</label><input type="url" maxLength={300} placeholder="Pharmacy app or ManageMyHealth link" value={edit.url} onChange={set('url')} /></div>
+          <div className="form-group"><label>{t('phone')}</label><input type="tel" maxLength={20} placeholder="09 123 4567" value={edit.phone} onChange={set('phone')} /></div>
+          <div className="form-group"><label>{t('orderLink')}</label><input type="url" maxLength={300} placeholder={t('orderLinkPh')} value={edit.url} onChange={set('url')} /></div>
         </div>
-        <p className="mymeds-small muted">Kept on this phone. The repeat reminder shows a Call or Order button.</p>
+        <p className="mymeds-small muted">{t('pharmacyNote')}</p>
         <div className="form-actions">
-          <button className="send-button" type="submit">Save</button>
-          {ph && <button className="cancel-button small" type="button" onClick={() => { commit(H.setPharmacy(person.id, null)); setEdit(null); }}>Remove</button>}
-          <button className="cancel-button small" type="button" onClick={() => setEdit(null)}>Cancel</button>
+          <button className="send-button" type="submit">{t('save')}</button>
+          {ph && <button className="cancel-button small" type="button" onClick={() => { commit(H.setPharmacy(person.id, null)); setEdit(null); }}>{t('remove')}</button>}
+          <button className="cancel-button small" type="button" onClick={() => setEdit(null)}>{t('cancel')}</button>
         </div>
       </form>
     );
   }
   return (
     <p className="mymeds-small">
-      🏥 {ph ? <>Repeats from <strong>{ph.name || ph.phone || 'your pharmacy'}</strong>. </> : 'Add your pharmacy for one-tap repeat orders. '}
-      <button className="linkish" onClick={() => setEdit({ name: ph?.name || '', phone: ph?.phone || '', url: ph?.url || '' })}>{ph ? 'Change' : 'Add pharmacy'}</button>
+      🏥 {ph ? <>{t('repeatsFrom')} <strong>{ph.name || ph.phone || t('yourPharmacy')}</strong>. </> : `${t('addPharmacyPrompt')} `}
+      <button className="linkish" onClick={() => setEdit({ name: ph?.name || '', phone: ph?.phone || '', url: ph?.url || '' })}>{ph ? t('change') : t('addPharmacy')}</button>
     </p>
   );
 }
@@ -408,26 +419,27 @@ function PharmacyBox({ person, commit, flash }) {
 const CAL_MARK = { full: '✓', part: '½', none: '✗' };
 
 function TodayView({ state, person, now, commit, flash, onAdd }) {
+  const t = healthStrings(useUiLanguage());
   const plan = H.todayPlan(state, person.id, now);
   const take = (med) => {
     commit(H.logDose(med.id), { resync: true });
-    flash(`✅ ${med.name} logged. `, { label: 'Undo', run: () => commit(H.undoDose(med.id), { resync: true }) });
+    flash(`✅ ${t('medLogged', med.name)}. `, { label: t('undo'), run: () => commit(H.undoDose(med.id), { resync: true }) });
   };
   if (!plan.slots.length && !plan.asNeeded.length) {
     const any = state.meds.some((m) => m.personId === person.id);
     return (
       <div className="today">
-        <p className="mymeds-small">{any ? 'Nothing due today.' : `Add ${person.self ? 'your' : `${person.name}'s`} medicines and their times. Today's doses show up here.`}</p>
-        {!any && <button className="send-button" onClick={onAdd}>➕ Add medicine</button>}
+        <p className="mymeds-small">{any ? t('nothingToday') : t('emptyToday', person.self ? null : person.name)}</p>
+        {!any && <button className="send-button" onClick={onAdd}>➕ {t('addMedicine')}</button>}
       </div>
     );
   }
   const left = plan.slots.filter((x) => x.status !== 'taken').length;
-  const LABEL = { taken: 'Taken', overdue: 'Late', due: 'Due now', later: 'Later' };
+  const LABEL = t('statusLabels');
   return (
     <div className="today">
       <p className="today-head">
-        {plan.slots.length === 0 ? '' : left === 0 ? '🎉 All done for today.' : `${left} dose${left === 1 ? '' : 's'} left today${plan.next?.time ? `. Next: ${plan.next.time}` : ''}.`}
+        {plan.slots.length === 0 ? '' : left === 0 ? `🎉 ${t('allDoneToday')}` : t('dosesLeftToday', left, plan.next?.time || null)}
       </p>
       <ul className="today-list">
         {plan.slots.map((x) => {
@@ -438,23 +450,23 @@ function TodayView({ state, person, now, commit, flash, onAdd }) {
               <span className="today-time">{x.time || '—'}</span>
               <span className="today-med">
                 <strong>{x.med.name}</strong>
-                {x.med.unitsPerDose != null && <span className="mymeds-small">{x.med.unitsPerDose} at a time</span>}
+                {x.med.unitsPerDose != null && <span className="mymeds-small">{t('atATime', x.med.unitsPerDose)}</span>}
               </span>
               <span className={`today-status ${x.status}`}>{x.status === 'taken' ? '✓ ' : x.status === 'overdue' ? '! ' : ''}{LABEL[x.status]}</span>
-              {first && <button className="chip take" onClick={() => take(x.med)}>✅ Taken</button>}
+              {first && <button className="chip take" onClick={() => take(x.med)}>✅ {t('taken')}</button>}
             </li>
           );
         })}
       </ul>
       {plan.asNeeded.length > 0 && (
         <>
-          <p className="mymeds-small"><strong>As needed</strong></p>
+          <p className="mymeds-small"><strong>{t('asNeeded')}</strong></p>
           <ul className="today-list">
             {plan.asNeeded.map(({ med, taken }) => (
               <li key={med.id} className="today-row">
                 <span className="today-time">—</span>
-                <span className="today-med"><strong>{med.name}</strong><span className="mymeds-small">{taken} today</span></span>
-                <button className="chip" onClick={() => take(med)}>➕ Log a dose</button>
+                <span className="today-med"><strong>{med.name}</strong><span className="mymeds-small">{t('takenTodayN', taken)}</span></span>
+                <button className="chip" onClick={() => take(med)}>➕ {t('logADose')}</button>
               </li>
             ))}
           </ul>
@@ -465,20 +477,21 @@ function TodayView({ state, person, now, commit, flash, onAdd }) {
 }
 
 function CalendarView({ state, personId, now }) {
+  const t = healthStrings(useUiLanguage());
   const a = H.adherence(state, personId, 28, now);
   if (!a.days.some((d) => d.expected)) {
-    return <p className="mymeds-small">Add a medicine with how many times a day, then tap ✅ Taken each dose. Your calendar fills in here.</p>;
+    return <p className="mymeds-small">{t('calEmpty')}</p>;
   }
   const first = a.days[0].date.getDay(); // 0 = Sunday
   const pad = (first + 6) % 7;            // weeks start Monday
   return (
     <div className="adherence">
       <div className="streak-row">
-        <div className="stat"><span className="big">🔥 {a.streak}</span><span>day streak</span></div>
-        <div className="stat"><span className="big">{a.fullDays}/{a.trackedDays}</span><span>full days (4 weeks)</span></div>
-        <div className="stat"><span className="big">{a.bestStreak}</span><span>best streak</span></div>
+        <div className="stat"><span className="big">🔥 {a.streak}</span><span>{t('dayStreak')}</span></div>
+        <div className="stat"><span className="big">{a.fullDays}/{a.trackedDays}</span><span>{t('fullDays4w')}</span></div>
+        <div className="stat"><span className="big">{a.bestStreak}</span><span>{t('bestStreak')}</span></div>
       </div>
-      <div className="cal" role="grid" aria-label="Last 4 weeks">
+      <div className="cal" role="grid" aria-label={t('last4Weeks')}>
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="cal-h">{d}</span>)}
         {Array.from({ length: pad }).map((_, i) => <span key={`p${i}`} />)}
         {a.days.map((d) => (
@@ -486,8 +499,8 @@ function CalendarView({ state, personId, now }) {
             key={d.key}
             className={`cal-d ${d.status}`}
             role="gridcell"
-            aria-label={`${d.date.toLocaleDateString('en-NZ', { weekday: 'long', day: 'numeric', month: 'long' })}: ${d.expected ? `${d.taken} of ${d.expected} taken` : 'nothing due'}`}
-            title={`${d.date.toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' })}: ${d.expected ? `${d.taken} of ${d.expected}` : 'nothing due'}`}
+            aria-label={`${d.date.toLocaleDateString(t.locales, { weekday: 'long', day: 'numeric', month: 'long' })}: ${d.expected ? t('dayTakenLong', d.taken, d.expected) : t('nothingDue')}`}
+            title={`${d.date.toLocaleDateString(t.locales, { weekday: 'short', day: 'numeric', month: 'short' })}: ${d.expected ? t('dayTaken', d.taken, d.expected) : t('nothingDue')}`}
           >
             <span aria-hidden="true">{d.date.getDate()}</span>
             {CAL_MARK[d.status] && <span className="cal-mark" aria-hidden="true">{CAL_MARK[d.status]}</span>}
@@ -495,7 +508,7 @@ function CalendarView({ state, personId, now }) {
         ))}
       </div>
       <p className="mymeds-small legend">
-        <span className="cal-d full sw">✓</span> all taken <span className="cal-d part sw">½</span> some <span className="cal-d none sw">✗</span> none
+        <span className="cal-d full sw">✓</span> {t('legendAll')} <span className="cal-d part sw">½</span> {t('legendSome')} <span className="cal-d none sw">✗</span> {t('legendNone')}
       </p>
       {a.missed > 0 && <p className="mymeds-small">{a.missed} dose{a.missed === 1 ? '' : 's'} not logged in the last 4 weeks. Missed one? Check the leaflet or ask your pharmacist what to do.</p>}
     </div>
@@ -503,6 +516,7 @@ function CalendarView({ state, personId, now }) {
 }
 
 function DiaryView({ state, person, meds, now, commit, flash }) {
+  const t = healthStrings(useUiLanguage());
   const [feeling, setFeeling] = useState(0);
   const [text, setText] = useState('');
   const [medId, setMedId] = useState('');
@@ -518,7 +532,7 @@ function DiaryView({ state, person, meds, now, commit, flash }) {
         if (!feeling && !text.trim()) return;
         commit(H.addDiary({ personId: person.id, medId: medId || null, feeling: feeling || 3, note: text }));
         setFeeling(0); setText(''); setMedId('');
-        flash('Diary entry saved');
+        flash(t('diarySaved'));
       }}>
         <p className="mymeds-small">How {person.self ? 'are you' : `is ${person.name}`} feeling today?</p>
         <div className="feelings">
@@ -526,24 +540,24 @@ function DiaryView({ state, person, meds, now, commit, flash }) {
             <button type="button" key={f.v} className={feeling === f.v ? 'feel active' : 'feel'} onClick={() => setFeeling(f.v)} aria-label={f.label} title={f.label}>{f.emoji}</button>
           ))}
         </div>
-        <textarea rows={2} maxLength={500} placeholder="Any side effects? e.g. headache after breakfast, dizzy when standing" value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea rows={2} maxLength={500} placeholder={t('diaryPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} />
         {meds.length > 0 && (
           <select value={medId} onChange={(e) => setMedId(e.target.value)}>
-            <option value="">Not about one medicine</option>
+            <option value="">{t('notAboutOne')}</option>
             {meds.map((m) => <option key={m.id} value={m.id}>About {m.name}</option>)}
           </select>
         )}
         <div className="form-actions">
-          <button className="send-button" type="submit">Save entry</button>
+          <button className="send-button" type="submit">{t('saveEntry')}</button>
           {entries.length > 0 && (
             <button type="button" className="send-button secondary" onClick={async () => {
               const r = await shareText('Side-effect diary', H.diaryText(state, person.id, 90, now));
-              if (r === 'copied') flash('Copied. Paste it into an email or message to your GP.');
-              else if (r === 'failed') flash('Could not share on this phone.');
-            }}>📤 Share with GP</button>
+              if (r === 'copied') flash(t('copiedGP'));
+              else if (r === 'failed') flash(t('shareFailed'));
+            }}>📤 {t('shareGP')}</button>
           )}
         </div>
-        <p className="mymeds-small muted">If a side effect is severe or worrying, call your doctor, or Healthline on 0800 611 116. In an emergency call 111.</p>
+        <Both as="p" className="mymeds-small muted" parts={t.both('severeNote')} />
       </form>
       <ul className="diary-list">
         {entries.map((e) => {
@@ -555,7 +569,7 @@ function DiaryView({ state, person, meds, now, commit, flash }) {
                 <span className="mymeds-small">{new Date(e.at).toLocaleString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{medName(e.medId) ? ` · ${medName(e.medId)}` : ''}</span>
                 {e.note && <span>{e.note}</span>}
               </span>
-              <button className="chip" title="Delete" onClick={() => { if (window.confirm('Delete this entry?')) commit(H.removeDiary(e.id)); }}>✕</button>
+              <button className="chip" title={t('deleteTitle')} aria-label={t('deleteTitle')} onClick={() => { if (window.confirm(t('confirmDeleteEntry'))) commit(H.removeDiary(e.id)); }}>✕</button>
             </li>
           );
         })}
@@ -590,20 +604,22 @@ function VisitCard({ text }) {
 }
 
 function SummaryView({ state, person, now, commit, flash }) {
+  const t = healthStrings(useUiLanguage());
   const [q, setQ] = useState('');
   const text = H.visitSummaryText(state, person.id, now);
   const qs = state.questions.filter((x) => x.personId === person.id);
   return (
     <div className="visit">
-      <p className="mymeds-small">Show this at {person.self ? 'your' : `${person.name}'s`} next doctor or pharmacy visit.</p>
+      <p className="mymeds-small">{t('showAtVisit', person.self ? null : person.name)}</p>
+      {!t.isEnglish && <p className="mymeds-small muted">{t('summaryInEnglish')}</p>}
       <form className="inline-form" onSubmit={(e) => { e.preventDefault(); commit(H.addQuestion(person.id, q)); setQ(''); }}>
-        <input placeholder="Add a question to ask, e.g. Can I stop this when I feel better?" maxLength={300} value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="chip" type="submit">Add</button>
+        <input placeholder={t('questionPlaceholder')} maxLength={300} value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="chip" type="submit">{t('add')}</button>
       </form>
       {qs.length > 0 && (
         <ul className="q-list">
           {qs.map((x) => (
-            <li key={x.id}>❓ {x.text} <button className="chip" title="Remove" onClick={() => commit(H.removeQuestion(x.id))}>✕</button></li>
+            <li key={x.id}>❓ {x.text} <button className="chip" title={t('remove')} aria-label={t('remove')} onClick={() => commit(H.removeQuestion(x.id))}>✕</button></li>
           ))}
         </ul>
       )}
@@ -611,16 +627,16 @@ function SummaryView({ state, person, now, commit, flash }) {
       <div className="form-actions">
         <button className="send-button" onClick={async () => {
           const r = await shareText('Medicine summary', text);
-          if (r === 'copied') flash('Copied. Paste it into an email or message.');
-          else if (r === 'failed') flash('Could not share on this phone.');
-        }}>📤 Share or copy</button>
+          if (r === 'copied') flash(t('copied'));
+          else if (r === 'failed') flash(t('shareFailed'));
+        }}>📤 {t('shareOrCopy')}</button>
         {!isNativeApp() && typeof window.print === 'function' && (
           <button className="send-button secondary" onClick={() => {
             document.body.classList.add('print-visit');
             const done = () => { document.body.classList.remove('print-visit'); window.removeEventListener('afterprint', done); };
             window.addEventListener('afterprint', done);
             window.print();
-          }}>🖨️ Print</button>
+          }}>🖨️ {t('print')}</button>
         )}
       </div>
     </div>
