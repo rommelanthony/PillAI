@@ -11,6 +11,7 @@ import { addMyMed } from '../myMeds';
 import { loadMedInfo, cachedInfo, infoFor } from './medInfo';
 import { WelcomeCard, MissedDoseSheet, BrandNote } from './MedInfo';
 import { shareText } from '../ui/share';
+import BackupView from './BackupView';
 
 const VIEWS = [
   ['meds', '💊 Meds'],
@@ -161,7 +162,12 @@ export default function MyMedsPanel() {
       {view === 'diary' && <DiaryView state={state} person={person} meds={meds} now={now} commit={commit} flash={flash} />}
       {view === 'summary' && <SummaryView state={state} person={person} now={now} commit={commit} flash={flash} />}
 
-      <p className="mymeds-small muted">🔒 Kept on this phone only. Nothing here is sent to Pill-AI.</p>
+      {view === 'backup' && <BackupView state={state} person={person} commit={commit} flash={flash} onClose={() => setView('meds')} />}
+
+      <p className="mymeds-small muted">
+        🔒 Kept on this phone only. Nothing here is sent to Pill-AI.{' '}
+        {view !== 'backup' && <button className="linkish" onClick={() => setView('backup')}>Back up, share with a carer, or delete</button>}
+      </p>
     </div>
   );
 }
