@@ -22,7 +22,9 @@ function config() {
     console.error('[ask] ALLOW_UNREVIEWED needs SUPABASE_SERVICE_ROLE_KEY; serving reviewed answers only.');
     allowUnreviewed = false;
   }
-  return { url, key: allowUnreviewed ? service : anon, allowUnreviewed, logKey: service };
+  // Logging and problem reports go through security-definer functions
+  // (log_question, report_problem), so the publishable key is enough.
+  return { url, key: allowUnreviewed ? service : anon, allowUnreviewed, logKey: anon };
 }
 
 export async function getState() {

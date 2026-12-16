@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Pill-AI pharmacist review</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./review.css">
+</head>
+<body>
+  <!-- Sign-in -->
+  <main id="signin" class="signin" hidden>
+    <h1>Pill-AI pharmacist review</h1>
+    <p>Only the approved reviewer can sign in. Enter your email and we'll send you a sign-in link.</p>
+    <form id="signin-form">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <button type="submit">Send sign-in link</button>
+    </form>
+    <p id="signin-msg" class="msg" role="status"></p>
+    <p class="small">No email? Ask Rommel to send you a sign-in link.</p>
+  </main>
+
+  <!-- Review app -->
+  <div id="app" hidden>
+    <header class="top">
+      <strong>Pill-AI review</strong>
+      <nav id="tabs" class="tabs" aria-label="What to review"></nav>
+      <span class="who"><span id="today"></span> · <span id="who"></span> · <button id="signout" class="link">Sign out</button></span>
+    </header>
+
+    <div class="filters">
+      <select id="f-status" aria-label="Status">
+        <option value="todo">To do</option>
+        <option value="query">Queried</option>
+        <option value="rejected">Rejected</option>
+        <option value="done">Approved</option>
+        <option value="stale">Stale (leaflet changed)</option>
+        <option value="all">All</option>
+      </select>
+      <select id="f-tier" aria-label="Risk tier">
+        <option value="">All tiers</option>
+        <option value="1">Tier 1 (high risk)</option>
+        <option value="2">Tier 2</option>
+        <option value="3">Tier 3</option>
+      </select>
+      <input id="f-search" type="search" placeholder="Medicine or id  ( / )" aria-label="Search">
+      <button id="toggle-list" class="only-narrow">List</button>
+      <span class="keys">Keys: <kbd>A</kbd> approve · <kbd>E</kbd> edit · <kbd>R</kbd> reject · <kbd>Q</kbd> query · <kbd>J</kbd>/<kbd>K</kbd> next/prev</span>
+    </div>
+
+    <div class="layout">
+      <aside id="list" class="list" aria-label="Queue">
+        <ol id="queue"></ol>
+        <button id="more" class="more" hidden>Load more</button>
+      </aside>
+
+      <section id="detail" class="detail">
+        <p class="empty">Pick an item on the left.</p>
+      </section>
+
+      <section id="leaflet" class="leaflet" aria-label="Source leaflet"></section>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="./review.js"></script>
+</body>
+</html>

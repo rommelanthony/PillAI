@@ -31,7 +31,7 @@ async function bundle(rel, stubs = {}) {
 
 const H = await bundle('../src/health/store.js');
 const R = await bundle('../src/health/reminders.js', {
-  '../notifications/api': 'export const replaceReminders = async () => {}; export const syncReminders = async () => {};',
+  '../notifications/api': 'export const replaceReminders = async () => {}; export const syncReminders = async () => {}; export const scheduleReminder = async () => {};',
 });
 
 beforeEach(() => store.clear());
@@ -198,4 +198,84 @@ test('planned reminders: no medicine names, carer name shown, refill nudge', () 
     assert.doesNotMatch(r.title + r.body, /digoxin/i);
     assert.match(r.tag, /^(hmed|refill):/);
   }
+});
+
+test('half tablets count down at half speed', () => {
+  const t0 = at(2026, 12, 1, 7);
+  let s = H.addMed({ name: 'Warfarin', dosesPerDay: 1, unitsPerDose: 0.5, supply: 30 }, t0);
+  const id = s.meds[0].id;
+  H.logDose(id, at(2026, 12, 1, 18));
+  H.logDose(id, at(2026, 12, 2, 18));
+  s = H.load();
+  const r = H.refillStatus(s.meds[0], s.doses, at(2026, 12, 3));
+  assert.equal(r.left, 29);
+  assert.equal(r.days, 58);
+  s = H.updateMed(id, { supply: 29 }, at(2026, 12, 3));
+  assert.equal(s.meds[0].supply, 30, 'unchanged count is kept');
+});
+
+test('label with a half tablet keeps 0.5; label without tablets each time shows no countdown', () => {
+  store.set('pillai:labelSupply', JSON.stringify({
+    warfarin: { medicine: 'Warfarin', quantity: 50, unitsPerDose: 0.5, timesPerDay: 1, repeats: null, dispensedDate: null, scannedAt: '2026-12-10T01:00:00.000Z' },
+    cilazapril: { medicine: 'Cilazapril', quantity: 90, unitsPerDose: null, timesPerDay: 1, repeats: 1, dispensedDate: null, scannedAt: '2026-12-10T01:05:00.000Z' },
+  }));
+  let s = H.importLabelSupply(at(2026, 12, 10, 15));
+  const w = s.meds.find((m) => m.name === 'Warfarin');
+  const c = s.meds.find((m) => m.name === 'Cilazapril');
+  assert.equal(w.unitsPerDose, 0.5);
+  assert.equal(H.refillStatus(w, s.doses, at(2026, 12, 10, 15)).days, 100);
+  assert.equal(c.unitsPerDose, null);
+  assert.equal(c.supply, 90);
+  assert.equal(H.refillStatus(c, s.doses, at(2026, 12, 10, 15)).tracked, false);
+  // Once the user enters it, the countdown starts.
+  s = H.updateMed(c.id, { unitsPerDose: 1 }, at(2026, 12, 11));
+  assert.equal(H.refillStatus(s.meds.find((m) => m.id === c.id), s.doses, at(2026, 12, 11)).days, 90);
+});
+
+test('weekly schedule: only due days count, refill stretches, reminders skip other days', () => {
+  // Tue 1 Dec 2026. Methotrexate-style: once a week on Tuesday.
+  const t0 = at(2026, 12, 1, 7);
+  let s = H.addMed({ name: 'Weekly', dosesPerDay: 1, unitsPerDose: 1, times: ['08:00'], days: [2], supply: 4 }, t0);
+  const med = s.meds[0];
+  assert.deepEqual(med.days, [2]);
+  assert.equal(H.dueOn(med, at(2026, 12, 1)), true);
+  assert.equal(H.dueOn(med, at(2026, 12, 2)), false);
+  // 4 tablets at 1 a week = about 28 days, not 4.
+  assert.equal(H.refillStatus(med, s.doses, t0).days, 28);
+  const reminders = R.plannedReminders(s, t0).doses;
+  assert.equal(reminders.length, 1, 'one Tuesday in the next 7 days');
+  assert.equal(reminders[0].action, R.DOSE_ACTIONS);
+  // Every day picked = null (every day); none picked also = every day.
+  s = H.updateMed(med.id, { days: [0, 1, 2, 3, 4, 5, 6] }, t0);
+  assert.equal(s.meds[0].days, null);
+});
+
+test('today plan: slots by time, taken first, due/overdue/later, as-needed apart', () => {
+  const now = at(2026, 12, 1, 13, 0);
+  H.addMed({ name: 'Metformin', dosesPerDay: 2, times: ['20:00', '08:00'] }, at(2026, 11, 1));
+  H.addMed({ name: 'Cilazapril', dosesPerDay: 1, times: ['12:45'] }, at(2026, 11, 1));
+  H.addMed({ name: 'Paracetamol', dosesPerDay: 0 }, at(2026, 11, 1));
+  H.addMed({ name: 'Weekly', dosesPerDay: 1, times: ['09:00'], days: [5] }, at(2026, 11, 1)); // Friday only
+  let s = H.load();
+  const met = s.meds.find((m) => m.name === 'Metformin');
+  s = H.logDose(met.id, at(2026, 12, 1, 8, 5));
+  const p = H.todayPlan(s, 'me', now);
+  assert.deepEqual(p.slots.map((x) => [x.time, x.med.name, x.status]), [
+    ['08:00', 'Metformin', 'taken'],
+    ['12:45', 'Cilazapril', 'due'],
+    ['20:00', 'Metformin', 'later'],
+  ]);
+  assert.equal(p.next.med.name, 'Cilazapril');
+  assert.deepEqual(p.asNeeded.map((x) => x.med.name), ['Paracetamol']);
+  const late = H.todayPlan(s, 'me', at(2026, 12, 1, 14, 0));
+  assert.equal(late.slots[1].status, 'overdue');
+});
+
+test('pharmacy link: https only, phone digits only, clears when empty', () => {
+  assert.deepEqual(H.cleanPharmacy({ name: ' Unichem ', phone: '09-123 4567<b>', url: 'javascript:alert(1)' }), { name: 'Unichem', phone: '09123 4567', url: '' });
+  assert.equal(H.cleanPharmacy({ url: 'managemyhealth.co.nz/' }).url, 'https://managemyhealth.co.nz/');
+  assert.equal(H.cleanPharmacy({ url: 'http://example.com' }), null, 'plain http is dropped');
+  assert.equal(H.cleanPharmacy({ name: '', phone: '', url: '' }), null);
+  const s = H.setPharmacy('me', { name: 'Life Pharmacy', phone: '0800 000 000' });
+  assert.equal(s.people[0].pharmacy.name, 'Life Pharmacy');
 });

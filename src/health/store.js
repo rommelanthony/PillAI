@@ -13,8 +13,9 @@
 // {
 //   v: 1,
 //   activePersonId: 'me',
-//   people:    [{ id, name, self }],
+//   people:    [{ id, name, self, pharmacy?: { name, phone, url } }],
 //   meds:      [{ id, personId, name, dosesPerDay, unitsPerDose, times: ['08:00'],
+//                 days: null (every day) | [1, 3, 5] (Date.getDay(): 0 = Sunday),
 //                 supply, supplyAt, repeatsLeft, lowDays, orderedAt, createdAt }],
 //   doses:     [{ id, personId, medId, at }],
 //   diary:     [{ id, personId, medId, at, feeling (1-5), note }],
@@ -94,6 +95,24 @@ export function removePerson(id) {
   });
 }
 
+/**
+ * Where this person orders repeats: { name, phone, url } or null to clear.
+ * Only an https link is kept, and the phone keeps digits, spaces and +.
+ */
+export function cleanPharmacy(input) {
+  if (!input) return null;
+  const name = String(input.name || '').trim().slice(0, 60);
+  const phone = String(input.phone || '').replace(/[^\d+ ]/g, '').trim().slice(0, 20);
+  let url = String(input.url || '').trim().slice(0, 300);
+  if (url && !/^https:\/\//i.test(url)) url = /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(url) ? `https://${url}` : '';
+  try { if (url) url = new URL(url).href; } catch { url = ''; }
+  return name || phone || url ? { name, phone, url } : null;
+}
+
+export function setPharmacy(personId, input) {
+  return update((s) => { const p = s.people.find((x) => x.id === personId); if (p) p.pharmacy = cleanPharmacy(input); });
+}
+
 export function setActivePerson(id) {
   return update((s) => { if (s.people.some((p) => p.id === id)) s.activePersonId = id; });
 }
@@ -105,15 +124,40 @@ const toInt = (v, min, max, dflt) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : dflt;
 };
 
+// Quantities (tablets each time, supply) allow quarters: half a warfarin tablet is common.
+const toQty = (v, min, max, dflt) => {
+  const n = Math.round(Number(v) * 4) / 4;
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : dflt;
+};
+const blankish = (v) => v === '' || v == null;
+
+// Days of the week a medicine is taken: null = every day.
+function cleanDays(days) {
+  if (!Array.isArray(days)) return null;
+  const d = [...new Set(days.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort();
+  return d.length === 0 || d.length === 7 ? null : d;
+}
+
+/** Is this medicine taken on this day? */
+export function dueOn(med, date = new Date()) {
+  return !med.days || med.days.includes(new Date(date).getDay());
+}
+
+/** Share of days the medicine is taken (1 = every day). */
+const dayShare = (med) => (med.days ? med.days.length / 7 : 1);
+
 function cleanMed(input, now) {
   const times = (input.times || []).filter((t) => /^\d{2}:\d{2}$/.test(t)).slice(0, 6);
   const dosesPerDay = toInt(input.dosesPerDay ?? (times.length || 1), 0, 12, 1);
-  const supply = input.supply === '' || input.supply == null ? null : toInt(input.supply, 0, 10000, null);
+  const supply = blankish(input.supply) ? null : toQty(input.supply, 0, 10000, null);
   return {
     name: String(input.name || '').trim().slice(0, 80),
     dosesPerDay,
-    unitsPerDose: toInt(input.unitsPerDose ?? 1, 1, 20, 1),
+    // null = not known yet (e.g. a scanned label without it): no refill countdown until it's entered.
+    unitsPerDose: input.unitsPerDose === undefined ? 1
+      : blankish(input.unitsPerDose) ? null : toQty(input.unitsPerDose, 0.25, 20, null),
     times,
+    days: cleanDays(input.days),
     supply,
     supplyAt: supply == null ? null : now.toISOString(),
     repeatsLeft: input.repeatsLeft === '' || input.repeatsLeft == null ? null : toInt(input.repeatsLeft, 0, 20, null),
@@ -165,7 +209,7 @@ export function addSupply(id, count, now = new Date()) {
     const med = s.meds.find((x) => x.id === id);
     if (!med) return;
     const left = supplyLeft(med, s.doses, now);
-    med.supply = Math.max(0, (left ?? 0) + toInt(count, 0, 10000, 0));
+    med.supply = Math.max(0, (left ?? med.supply ?? 0) + toQty(count, 0, 10000, 0));
     med.supplyAt = now.toISOString();
     med.orderedAt = null;
     if (med.repeatsLeft != null && med.repeatsLeft > 0) med.repeatsLeft -= 1;
@@ -250,17 +294,17 @@ const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); retur
 
 /** Units left now, or null when the supply is not being tracked. */
 export function supplyLeft(med, doses, now = new Date()) {
-  if (med.supply == null) return null;
+  if (med.supply == null || !med.unitsPerDose) return null;
   const since = new Date(med.supplyAt || 0).getTime();
   const t = now.getTime();
   const used = doses.filter((d) => d.medId === med.id && new Date(d.at).getTime() >= since && new Date(d.at).getTime() <= t).length;
-  return Math.max(0, med.supply - used * (med.unitsPerDose || 1));
+  return Math.max(0, med.supply - used * med.unitsPerDose);
 }
 
 /** Whole days of medicine left, or null when not tracked or not taken daily. */
 export function daysLeft(med, doses, now = new Date()) {
   const left = supplyLeft(med, doses, now);
-  const perDay = (med.dosesPerDay || 0) * (med.unitsPerDose || 1);
+  const perDay = (med.dosesPerDay || 0) * (med.unitsPerDose || 0) * dayShare(med);
   if (left == null || perDay <= 0) return null;
   return Math.floor(left / perDay);
 }
@@ -274,7 +318,7 @@ export function refillStatus(med, doses, now = new Date()) {
   const left = supplyLeft(med, doses, now);
   const days = daysLeft(med, doses, now);
   if (left == null || days == null) return { tracked: false, left, days };
-  const perDay = med.dosesPerDay * (med.unitsPerDose || 1);
+  const perDay = med.dosesPerDay * med.unitsPerDose * dayShare(med);
   const runOut = startOfDay(now);
   runOut.setDate(runOut.getDate() + Math.floor(left / perDay));
   const lowDays = med.lowDays || DEFAULT_LOW_DAYS;
@@ -298,7 +342,7 @@ export function refillStatus(med, doses, now = new Date()) {
 function expectedOn(meds, day) {
   const end = new Date(day); end.setHours(23, 59, 59, 999);
   return meds
-    .filter((m) => new Date(m.createdAt || 0).getTime() <= end.getTime())
+    .filter((m) => new Date(m.createdAt || 0).getTime() <= end.getTime() && dueOn(m, day))
     .reduce((n, m) => n + (m.dosesPerDay || 0), 0);
 }
 
@@ -357,6 +401,41 @@ export function adherence(state, personId, days = 28, now = new Date()) {
   };
 }
 
+export const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/**
+ * Today's plan for one person, for the Today screen:
+ * { slots: [{ med, time, index, status }], asNeeded: [{ med, taken }], next }
+ * status: 'taken' | 'overdue' (over an hour late) | 'due' (from 30 min before) | 'later'.
+ * A medicine with N doses a day has N slots; the first `taken` of them count as taken.
+ */
+export function todayPlan(state, personId, now = new Date()) {
+  const slots = [];
+  const asNeeded = [];
+  const mins = now.getHours() * 60 + now.getMinutes();
+  for (const med of state.meds.filter((m) => m.personId === personId)) {
+    const taken = takenToday(state, med.id, now);
+    if (!med.dosesPerDay) { asNeeded.push({ med, taken }); continue; }
+    if (!dueOn(med, now)) continue;
+    const times = [...(med.times || [])].sort();
+    for (let i = 0; i < med.dosesPerDay; i++) {
+      const time = times[i] || null;
+      let status;
+      if (i < taken) status = 'taken';
+      else if (!time) status = 'due';
+      else {
+        const [h, m] = time.split(':').map(Number);
+        const at = h * 60 + m;
+        status = mins > at + 60 ? 'overdue' : mins >= at - 30 ? 'due' : 'later';
+      }
+      slots.push({ med, time, index: i, status });
+    }
+  }
+  slots.sort((a, b) => (a.time || '00:00').localeCompare(b.time || '00:00') || a.med.name.localeCompare(b.med.name));
+  const next = slots.find((x) => x.status !== 'taken') || null;
+  return { slots, asNeeded, next };
+}
+
 /** Doses of one medicine logged on the day of `now`. */
 export function takenToday(state, medId, now = new Date()) {
   const k = dayKey(now);
@@ -406,8 +485,8 @@ export function visitSummaryText(state, personId, now = new Date()) {
   if (!meds.length) lines.push('- None added.');
   for (const m of meds) {
     const r = refillStatus(m, state.doses, now);
-    const dose = `${m.unitsPerDose > 1 ? `${m.unitsPerDose} at a time, ` : ''}${m.dosesPerDay ? `${m.dosesPerDay} time${m.dosesPerDay > 1 ? 's' : ''} a day` : 'as needed'}`;
-    const times = m.times?.length ? ` at ${m.times.join(', ')}` : '';
+    const dose = `${m.unitsPerDose != null && m.unitsPerDose !== 1 ? `${m.unitsPerDose} at a time, ` : ''}${m.dosesPerDay ? `${m.dosesPerDay} time${m.dosesPerDay > 1 ? 's' : ''} a day` : 'as needed'}`;
+    const times = `${m.times?.length ? ` at ${m.times.join(', ')}` : ''}${m.days ? ` on ${m.days.map((d) => DAY_NAMES[d]).join(', ')}` : ''}`;
     const supply = r.tracked ? `. About ${r.days} day${r.days === 1 ? '' : 's'} left` : '';
     const repeats = m.repeatsLeft != null ? `. Repeats left: ${m.repeatsLeft}` : '';
     lines.push(`- ${m.name}: ${dose}${times}${supply}${repeats}`);
@@ -455,11 +534,11 @@ export function importLabelSupply(now = new Date()) {
     let med = s.meds.find((m) => m.personId === 'me' && m.name.toLowerCase() === String(l.medicine).trim().toLowerCase());
     if (!med) {
       med = { id: newId(), personId: 'me', orderedAt: null, createdAt: when.toISOString(),
-        ...cleanMed({ name: l.medicine, dosesPerDay: l.timesPerDay ?? 0, unitsPerDose: l.unitsPerDose ?? 1 }, when) };
+        ...cleanMed({ name: l.medicine, dosesPerDay: l.timesPerDay ?? 0, unitsPerDose: l.unitsPerDose ?? null }, when) };
       s.meds.push(med);
     } else {
       if (l.timesPerDay != null) med.dosesPerDay = toInt(l.timesPerDay, 0, 12, med.dosesPerDay);
-      if (l.unitsPerDose != null) med.unitsPerDose = toInt(l.unitsPerDose, 1, 20, med.unitsPerDose);
+      if (l.unitsPerDose != null) med.unitsPerDose = toQty(l.unitsPerDose, 0.25, 20, med.unitsPerDose);
     }
     if (l.quantity != null) {
       // A new pack adds to what is left of the old one.
