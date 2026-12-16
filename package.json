@@ -17,8 +17,10 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/ios": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "fuse.js": "^7.1.0",
     "openai": "^5.16.0",
     "react": "^19.1.0",

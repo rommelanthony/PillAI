@@ -14,6 +14,16 @@ export function restStore({ url, key }) {
   const base = url.replace(/\/$/, '') + '/rest/v1';
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
 
+  async function rpc(fn, args) {
+    const r = await fetch(`${base}/rpc/${fn}`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    if (!r.ok) throw new Error(`Supabase ${fn}: HTTP ${r.status}`);
+    return r.json();
+  }
+
   async function getAll(path) {
     const rows = [];
     for (let from = 0; ; from += PAGE) {
@@ -99,13 +109,28 @@ export function restStore({ url, key }) {
       if (!leaflets.ok) throw new Error(`Supabase medicine_changes: HTTP ${leaflets.status}`);
       return { leaflets: await leaflets.json(), brands: brands.ok ? await brands.json() : [] };
     },
+    // Medicine info cards (/api/cards): the answer types the My medicines
+    // cards use, for every medicine at once, and the brand explainers. With
+    // the anon key RLS returns reviewed, non-stale rows only; with the staging
+    // service key, unreviewed rows are dropped here unless allowed.
+    async getCardContent({ allowUnreviewed = false } = {}) {
+      const [answers, brands] = await Promise.all([
+        getAll('answers?intent=in.(missed_dose,used_for,how_to_take,first_week)&lang=eq.en&is_stale=is.false' +
+          '&select=id,medicine_id,intent,form_group,lang,body,reviewed_at,is_stale,source_url&order=id'),
+        getAll('brand_switches?select=id,medicine_id,old_brand,new_brand,product,change_window,explainer,notice_url,notice_title,notice_fetched_at,reviewed_at' +
+          '&order=notice_fetched_at.desc.nullslast,id.desc'),
+      ]);
+      const ok = (r) => r.reviewed_at || allowUnreviewed;
+      return { answers: answers.filter(ok), brands: brands.filter(ok) };
+    },
+    // Beta logging: the shape of the query only (route, medicine, answer id,
+    // timing, a random per-tab session id). Never the text, never a user id.
+    // Returns the new log id, or null.
     async logQuestion(entry) {
-      // Only the shape of the query: never the text, never a user id.
-      await fetch(`${base}/question_log`, {
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify(entry),
-      });
+      return rpc('log_question', entry);
+    },
+    async reportProblem(entry) {
+      return rpc('report_problem', entry);
     },
   };
 }

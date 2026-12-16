@@ -5,6 +5,9 @@ import { Capacitor } from '@capacitor/core';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import './index.css';
+import { applyTextSize } from './ui/textSize';
+
+applyTextSize(); // before first paint, so the saved size doesn't jump
 
 /* ------------------------------------------------------------------ */
 /* Service worker                                                      */

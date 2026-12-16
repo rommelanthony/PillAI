@@ -3,13 +3,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import logo from './assets/pill-ai-logo.png'; // ✅ Updated image import
 import ChatReply from './components/ChatReply.jsx';
+import { chatStrings, CHAT_LANGS, LANG_TAG } from './i18n/chat.js';
+import { betaSession, APP_VERSION } from './beta.js';
 import { useSwipeable } from 'react-swipeable';
 import { LearnCard } from './LearnCard.jsx';
 import { MyMedsCard } from './MyMedsCard.jsx';
 import { NUDGE_MS, buildNudgeTitle, buildNudgeBody } from './notifications/nudgeCopy';
 import {
-  scheduleReminder, cancelReminder, cancelAllReminders, syncReminders,
-  ensureReminderPermission, isNativeApp, onReminderTap,
+  scheduleReminder, cancelReminder, cancelRemindersByPrefix, syncReminders,
+  ensureReminderPermission, isNativeApp, onReminderTap, registerReminderActions,
 } from './notifications/api';
 import CheerTab from './cheer/CheerTab.jsx';
 import { notifySquad } from './cheer/api.js';
@@ -17,10 +19,16 @@ import HowToPillAI from './components/HowToPillAI.jsx';
 import PrivacyPolicy from './components/PrivacyPolicy.jsx';
 import FAQ from './components/FAQ.jsx';
 import InstallAppButton from './InstallAppButton';
+import TextSizeButton from './ui/TextSizeButton';
+import Welcome from './ui/Welcome';
+import { needsWelcome } from './ui/firstRun';
 import IosInstallHint from './IosInstallHint';
 import { recordDoseTaken, dayKey } from './gamification/actions';
 import { apiUrl } from './apiBase';
 import { addMyMed } from './myMeds';
+import MyMedsPanel from './health/MyMedsPanel.jsx';
+import { logDoseByName } from './health/store';
+import { syncHealthReminders, handleDoseAction, DOSE_ACTIONS } from './health/reminders';
 
 
 
@@ -41,9 +49,30 @@ let overdueCheckInFlight = false;
 
 // 💊 TrackCard Component
 
+// Question starters shown under an empty chat box. The label is in the
+// user's language; the text typed in is English because answers are matched
+// in English. The user finishes the sentence with their medicine's name.
+const SUGGESTED_STARTS = [
+  ['missed_dose', 'I missed a dose of '],
+  ['side_effects', 'What are the side effects of '],
+  ['dose', 'How do I take '],
+  ['alcohol', 'Can I drink alcohol with '],
+];
+
 function App() {
   const [loading, setLoading] = useState(false);
-    const [language, setLanguage] = useState('English');
+    // The chosen language is remembered on this phone only (no account).
+    const [language, setLanguageState] = useState(() => {
+      try {
+        const saved = localStorage.getItem('pillai.language');
+        return CHAT_LANGS.includes(saved) ? saved : 'English';
+      } catch { return 'English'; }
+    });
+    const setLanguage = (lang) => {
+      const next = CHAT_LANGS.includes(lang) ? lang : 'English';
+      setLanguageState(next);
+      try { localStorage.setItem('pillai.language', next); } catch { /* private mode */ }
+    };
     const [question, setQuestion] = useState('');
     const [reply, setReply] = useState(null);         // last /api/ask reply
     const chatHistoryRef = useRef([]);                 // recent user questions (no answers kept)
@@ -71,6 +100,7 @@ function App() {
     // 🔔 In‑app toast state
     const [toast, setToast] = useState(null);           // { title, body } or null
     const [toastVisible, setToastVisible] = useState(false);
+    const [showWelcome, setShowWelcome] = useState(() => needsWelcome());
     const [openModal, setOpenModal] = useState(null); // 'instructions' | 'privacy' | 'faq' | null
 
 
@@ -241,6 +271,8 @@ function autosizeTextarea(el) {
 
 // Keep it sized when the text or UI language changes
 useEffect(() => { autosizeTextarea(questionRef.current); }, [question, language]);
+// Screen readers and fonts follow the chosen language.
+useEffect(() => { try { document.documentElement.lang = LANG_TAG[language] || 'en-NZ'; } catch { /* no DOM */ } }, [language]);
 
         // 🔔 Gentle periodic beep while the model is thinking
 const thinkingBeepRef = useRef({ ctx: null, intervalId: null });
@@ -552,6 +584,8 @@ async function streamAnswerForText(initialQuestion, options = {}, extra = {}) {
     history: chatHistoryRef.current.slice(-4),
     ...(lastContextRef.current ? { context: lastContextRef.current } : {}),
     ...extra,
+    session: betaSession(),
+    app_version: APP_VERSION,
   };
 
   try {
@@ -581,7 +615,9 @@ async function streamAnswerForText(initialQuestion, options = {}, extra = {}) {
   } catch (err) {
     if (err?.name !== 'AbortError') {
       console.error(err);
-      const msg = 'Sorry, Pill-AI can’t answer right now. Please try again, or ask your pharmacist, or call Healthline on 0800 611 116. In an emergency call 111.';
+      const cs = chatStrings(language);
+      // Always include the English, so the 111 line can't be lost in translation.
+      const msg = cs.isEnglish ? cs('error') : `${cs('error')}\n\n${cs.english('error')}`;
       setReply({ route: 'unavailable', text: msg, options: [] });
       setAnswer(msg);
     }
@@ -610,7 +646,10 @@ async function submitQuestionStreaming(e) {
 
 function speakAnswer(text) {
   const utterance = new SpeechSynthesisUtterance(text);
-  const lang = BCP47[language] || 'en-US';
+  // Answers are English (pharmacist-checked translations aren't ready), so
+  // read them with an English voice. A Māori or Mandarin voice reading
+  // English medicine text is hard to follow.
+  const lang = 'en-NZ';
   utterance.lang = lang;
 
   // Try to pick a matching voice if available
@@ -807,8 +846,16 @@ useEffect(() => {
     // Track tab when a reminder is tapped, and show an in-app toast when a web
     // reminder fires while the page is open.
     useEffect(() => {
-        syncReminders().catch((e) => console.warn('[reminders] sync failed', e));
-        const offTap = onReminderTap(() => goToTab('track'));
+        // Also reschedules My medicines dose times and repeat nudges, then syncs.
+        syncHealthReminders();
+        registerReminderActions(DOSE_ACTIONS);
+        const offTap = onReminderTap(async (tag, actionId) => {
+            if ((actionId === 'taken' || actionId === 'snooze') && await handleDoseAction(tag, actionId)) {
+                showToast(actionId === 'taken' ? '✅ Dose logged' : '⏰ Snoozed', actionId === 'taken' ? 'Ticked off in My medicines.' : 'We’ll remind you again in 10 minutes.');
+                return;
+            }
+            goToTab('track');
+        });
         const onFire = (e) => {
             if (document.visibilityState === 'visible') showToast(e.detail?.title || 'Reminder', e.detail?.body || '');
         };
@@ -1009,11 +1056,20 @@ const nextDoseMs = nextDoseTime
       </select>
     </div>
 
+    <TextSizeButton />
+
     {/* 👉 Install entry point in the header */}
     <InstallAppButton />
   </div>
 </header>
 <IosInstallHint />
+{showWelcome && (
+  <Welcome
+    language={language}
+    setLanguage={setLanguage}
+    onDone={(where) => { setShowWelcome(false); goToTab(where); }}
+  />
+)}
 
         {/* 🔔 In‑app toast (appears when the page is visible) */}
         {toast && (
@@ -1076,6 +1132,7 @@ const nextDoseMs = nextDoseTime
     onChange={(e) => setQuestion(e.target.value)}
     rows={1}
     aria-label="Ask a medication question"
+    lang={LANG_TAG[language] || 'en-NZ'}
     onInput={(e) => autosizeTextarea(e.currentTarget)}
     onKeyDown={(e) => {
       // Enter = new line; Ctrl/Cmd+Enter = submit
@@ -1085,6 +1142,30 @@ const nextDoseMs = nextDoseTime
     }}
   />
 </div>
+
+{language !== 'English' && (
+  <p className="ask-language-hint" lang={LANG_TAG[language]}>{chatStrings(language)('askInEnglishHint')}</p>
+)}
+
+{!reply && !loading && !question.trim() && (
+  <div className="suggest-chips" role="group" aria-label={chatStrings(language)('suggestLabel')}>
+    <span className="suggest-label">{chatStrings(language)('suggestLabel')}:</span>
+    {SUGGESTED_STARTS.map(([intent, stem]) => (
+      <button
+        key={intent}
+        type="button"
+        className="reply-option"
+        onClick={() => {
+          setQuestion(stem);
+          requestAnimationFrame(() => {
+            const el = questionRef.current;
+            if (el) { el.focus(); el.setSelectionRange(stem.length, stem.length); autosizeTextarea(el); }
+          });
+        }}
+      >{chatStrings(language).intent(intent)}</button>
+    ))}
+  </div>
+)}
 
 <button className="send-button" type="submit" disabled={loading}>
   {loading ? t('thinking') : t('send')}
@@ -1103,7 +1184,7 @@ const nextDoseMs = nextDoseTime
   </button>
 )}
 
-<ChatReply reply={reply} onOption={handleReplyOption} disabled={loading} />
+<ChatReply reply={reply} onOption={handleReplyOption} disabled={loading} language={language} />
 
 
                 </form>
@@ -1215,8 +1296,8 @@ const nextDoseMs = nextDoseTime
                                     alert("Your progress is saved, but reminders are switched off. Allow notifications for Pill-AI in your phone's settings to get reminders.");
                                 }
 
-                                // A new reminder replaces the old one.
-                                await cancelAllReminders();
+                                // A new reminder replaces the old one (My medicines reminders are kept).
+                                await cancelRemindersByPrefix('dose:');
 
 
                                 const now = new Date();
@@ -1371,6 +1452,15 @@ try {
                                     const updatedSchedule = schedule.filter(ts => ts !== nextDoseTime.toISOString());
                                     localStorage.setItem("doseSchedule", JSON.stringify(updatedSchedule));
 
+                                    // 📅 My medicines: log the dose for streaks, the calendar and the refill count
+                                    try {
+                                      const active = JSON.parse(localStorage.getItem('activeReminder') || '{}');
+                                      logDoseByName(active.medicine || reminderDrug, active.timesPerDay || timesPerDay, new Date());
+                                      window.dispatchEvent(new Event('pillai:health'));
+                                    } catch (err) {
+                                      console.warn('Dose log failed:', err);
+                                    }
+
                                     // 🏆 XP: on-time dose, then full day and streak milestones
                                     try {
                                       const todayKey = dayKey();
@@ -1435,7 +1525,7 @@ try {
     className="cancel-button small"
     onClick={async () => {
       try {
-        await cancelAllReminders();
+        await cancelRemindersByPrefix('dose:'); // keeps My medicines reminders
 
         localStorage.removeItem("activeReminder");
         localStorage.removeItem("doseSchedule");
@@ -1475,6 +1565,8 @@ try {
                         <p>{t('completedAll')}</p>
                     </div>
                 )}
+
+                <MyMedsPanel />
                   </div>
                 )}
                 {activeTab === 'track' && <MyMedsCard refreshKey={reminderDrug} />}

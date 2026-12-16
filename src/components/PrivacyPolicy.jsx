@@ -38,6 +38,8 @@ const T = {
       "Dose schedule and which doses you marked as taken.",
       "Progress counters, XP and badges.",
       "A random Cheer Squad key for this device (the server keeps only a scrambled copy).",
+      "Leaflet cards for your medicines (missed dose, key facts, brand changes). The app downloads the same list for every user and picks out your medicines on this device, so Pill-AI is never told which medicines you take.",
+      "My medicines: the people you look after, their medicines, doses, diary, questions and pharmacy contact. Also your text size and language.",
     ],
     noteLocal: "Stored using your browser’s localStorage on this device only.",
     hNotifications: "Notifications & permissions",
@@ -56,6 +58,8 @@ const T = {
     hChoices: "Your choices & control",
     choices: [
       "You can delete on-device data below (localStorage).",
+      "In My medicines you can save a backup file, or a file to share one person's medicines with a carer. You choose where the file goes (for example Google Drive or email). Pill-AI never receives it. With a password, the file is encrypted on your phone and can't be read without it.",
+      "My medicines also has Delete everything, which removes all Pill-AI data and reminders from this phone.",
       "You can disable notifications in your browser/device settings.",
       "You can remove anyone from your Cheer Squad, or tap Delete my Cheer Squad data in the Cheer tab to erase your nickname, links and messages from our server.",
     ],

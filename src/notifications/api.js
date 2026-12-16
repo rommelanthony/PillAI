@@ -55,10 +55,10 @@ export async function ensureReminderPermission() {
 }
 
 /** Add one reminder: { title, body, sendAt (ISO), tag }. Call syncReminders() after a batch. */
-export async function scheduleReminder({ title, body, sendAt, tag }) {
+export async function scheduleReminder({ title, body, sendAt, tag, action }) {
   if (!tag || !sendAt) throw new Error('scheduleReminder needs tag and sendAt');
   const list = load().filter((r) => r.tag !== tag);
-  list.push({ tag, title, body, at: new Date(sendAt).toISOString() });
+  list.push({ tag, title, body, at: new Date(sendAt).toISOString(), ...(action ? { action } : {}) });
   save(list);
   return { success: true, tag };
 }
@@ -71,6 +71,28 @@ export async function cancelReminder({ timestamp }) {
   save(list.filter((r) => !r.tag.startsWith(prefix)));
   await cancelScheduled(gone.map((r) => r.tag));
   return { success: true, cancelled: gone.length };
+}
+
+/**
+ * Replace every reminder whose tag starts with `prefix` by `reminders`
+ * ([{ title, body, sendAt, tag }]). Used by My medicines (tags "hmed:" and
+ * "refill:") so it never touches the single-medicine reminder's "dose:" tags.
+ * Call syncReminders() afterwards.
+ */
+export async function replaceReminders(prefix, reminders) {
+  const list = load();
+  const keep = list.filter((r) => !r.tag.startsWith(prefix));
+  const gone = list.filter((r) => r.tag.startsWith(prefix)).map((r) => r.tag);
+  const next = reminders.map((r) => ({ tag: r.tag, title: r.title, body: r.body, at: new Date(r.sendAt).toISOString(), ...(r.action ? { action: r.action } : {}) }));
+  const nextTags = new Set(next.map((r) => r.tag));
+  save([...keep, ...next]);
+  await cancelScheduled(gone.filter((t) => !nextTags.has(t)));
+  return { success: true, scheduled: next.length };
+}
+
+/** Cancel only the reminders whose tag starts with `prefix`. */
+export async function cancelRemindersByPrefix(prefix) {
+  return replaceReminders(prefix, []);
 }
 
 /** Cancel everything Pill-AI has scheduled. */
@@ -120,6 +142,7 @@ export async function syncReminders() {
           body: r.body,
           schedule: { at: new Date(r.at), allowWhileIdle: true },
           extra: { tag: r.tag },
+          ...(r.action ? { actionTypeId: r.action } : {}),
         })),
       });
     }
@@ -159,9 +182,27 @@ async function showWebNotification(r) {
   window.dispatchEvent(new CustomEvent('pillai:reminder', { detail: r }));
 }
 
-/** Run cb(tag) when the user taps a reminder in the installed app. Returns an unsubscribe. */
+/**
+ * Buttons on dose reminders (installed app): "Taken" and "Snooze 10 min".
+ * The labels never name the medicine. Safe to call more than once.
+ */
+export async function registerReminderActions(typeId) {
+  if (!isNativeApp()) return;
+  try {
+    await LocalNotifications.registerActionTypes({
+      types: [{ id: typeId, actions: [{ id: 'taken', title: '✅ Taken' }, { id: 'snooze', title: 'Snooze 10 min' }] }],
+    });
+  } catch (e) {
+    console.warn('[reminders] could not add reminder buttons', e);
+  }
+}
+
+/**
+ * Run cb(tag, actionId) when the user taps a reminder in the installed app.
+ * actionId is 'tap' for the reminder itself, or a button id. Returns an unsubscribe.
+ */
 export function onReminderTap(cb) {
   if (!isNativeApp()) return () => {};
-  const h = LocalNotifications.addListener('localNotificationActionPerformed', (a) => cb(a?.notification?.extra?.tag));
+  const h = LocalNotifications.addListener('localNotificationActionPerformed', (a) => cb(a?.notification?.extra?.tag, a?.actionId));
   return () => { h.then((x) => x.remove()).catch(() => {}); };
 }
