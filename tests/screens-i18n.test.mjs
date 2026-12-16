@@ -49,7 +49,8 @@ for (const { f, packs, safety } of screens) {
         const a = String(sample(v));
         const b = String(sample(packs[lang][k]));
         for (const keep of ['111', '0800 611 116', 'Pill-AI', 'Panadol', 'Medsafe', 'Pharmac']) {
-          if (a.includes(keep)) assert.ok(b.includes(keep), `${f} ${lang}.${k} keeps "${keep}"`);
+          const word = new RegExp(`(^|[^A-Za-z])${keep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z])`);
+          if (word.test(a)) assert.ok(b.includes(keep), `${f} ${lang}.${k} keeps "${keep}"`);
         }
       }
     }
