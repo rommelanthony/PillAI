@@ -10,7 +10,7 @@ import { LearnCard } from './LearnCard.jsx';
 import { NUDGE_MS, buildNudgeTitle, buildNudgeBody } from './notifications/nudgeCopy';
 import {
   scheduleReminder, cancelReminder, cancelRemindersByPrefix, syncReminders,
-  ensureReminderPermission, isNativeApp, onReminderTap,
+  ensureReminderPermission, isNativeApp, onReminderTap, registerReminderActions,
 } from './notifications/api';
 import CheerTab from './cheer/CheerTab.jsx';
 import { notifySquad } from './cheer/api.js';
@@ -19,13 +19,15 @@ import PrivacyPolicy from './components/PrivacyPolicy.jsx';
 import FAQ from './components/FAQ.jsx';
 import InstallAppButton from './InstallAppButton';
 import TextSizeButton from './ui/TextSizeButton';
+import Welcome from './ui/Welcome';
+import { needsWelcome } from './ui/firstRun';
 import IosInstallHint from './IosInstallHint';
 import { recordDoseTaken, dayKey } from './gamification/actions';
 import { apiUrl } from './apiBase';
 import { addMyMed } from './myMeds';
 import MyMedsPanel from './health/MyMedsPanel.jsx';
 import { logDoseByName } from './health/store';
-import { syncHealthReminders } from './health/reminders';
+import { syncHealthReminders, handleDoseAction, DOSE_ACTIONS } from './health/reminders';
 
 
 
@@ -97,6 +99,7 @@ function App() {
     // 🔔 In‑app toast state
     const [toast, setToast] = useState(null);           // { title, body } or null
     const [toastVisible, setToastVisible] = useState(false);
+    const [showWelcome, setShowWelcome] = useState(() => needsWelcome());
     const [openModal, setOpenModal] = useState(null); // 'instructions' | 'privacy' | 'faq' | null
 
 
@@ -844,7 +847,14 @@ useEffect(() => {
     useEffect(() => {
         // Also reschedules My medicines dose times and repeat nudges, then syncs.
         syncHealthReminders();
-        const offTap = onReminderTap(() => goToTab('track'));
+        registerReminderActions(DOSE_ACTIONS);
+        const offTap = onReminderTap(async (tag, actionId) => {
+            if ((actionId === 'taken' || actionId === 'snooze') && await handleDoseAction(tag, actionId)) {
+                showToast(actionId === 'taken' ? '✅ Dose logged' : '⏰ Snoozed', actionId === 'taken' ? 'Ticked off in My medicines.' : 'We’ll remind you again in 10 minutes.');
+                return;
+            }
+            goToTab('track');
+        });
         const onFire = (e) => {
             if (document.visibilityState === 'visible') showToast(e.detail?.title || 'Reminder', e.detail?.body || '');
         };
@@ -1052,6 +1062,13 @@ const nextDoseMs = nextDoseTime
   </div>
 </header>
 <IosInstallHint />
+{showWelcome && (
+  <Welcome
+    language={language}
+    setLanguage={setLanguage}
+    onDone={(where) => { setShowWelcome(false); goToTab(where); }}
+  />
+)}
 
         {/* 🔔 In‑app toast (appears when the page is visible) */}
         {toast && (
